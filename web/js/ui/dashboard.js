@@ -16,17 +16,18 @@ import { weeklyTarget, weekStatus, weeklySeries, effortAdvice } from '../effort.
 import { barChart, lineChart } from '../charts.js';
 import { native } from '../native.js';
 import { workoutRow } from './home.js';
+import { tagFilter, tagCompare, loadTags } from './tags.js';
 import { recoSummary, mountReco } from './reco.js';
 import { quickActions, routesBody, suggest } from './routes.js';
 import { planSummary, mountPlan } from './plan.js';
 
-export const WIDGETS = ['effort', 'plan', 'reco', 'routes', 'steps', 'distance', 'pace', 'consistency', 'weather', 'records', 'alerts', 'month', 'challenge'];
+export const WIDGETS = ['effort', 'plan', 'reco', 'routes', 'steps', 'distance', 'pace', 'consistency', 'weather', 'records', 'alerts', 'month', 'challenge', 'tags'];
 const PERIODS = { 7: 'p7', 30: 'p30', 365: 'p365', 0: 'pAll' };
-export const W_KEY = { effort: 'wEffort', reco: 'wReco', routes: 'wRoutes', plan: 'wPlan', steps: 'wSteps', distance: 'wDistance', pace: 'wPace', consistency: 'wConsistency', weather: 'wWeather', records: 'wRecords', alerts: 'wAlerts', month: 'wMonth', challenge: 'wChallenge' };
+export const W_KEY = { tags: 'wTags', effort: 'wEffort', reco: 'wReco', routes: 'wRoutes', plan: 'wPlan', steps: 'wSteps', distance: 'wDistance', pace: 'wPace', consistency: 'wConsistency', weather: 'wWeather', records: 'wRecords', alerts: 'wAlerts', month: 'wMonth', challenge: 'wChallenge' };
 
 // ---------- saved layout and filters (untrusted storage: only known values pass) ----------
 // a new person sees the essentials; everything else is one tap away in Customise
-const DEFAULT_HIDDEN = ['pace', 'consistency', 'records', 'alerts', 'month'];
+const DEFAULT_HIDDEN = ['tags', 'pace', 'consistency', 'records', 'alerts', 'month'];
 // only for a brand-new install (nothing saved, no workouts, welcome not yet answered): existing people keep every widget
 export function loadLayout() {
   const raw = getJson('dash', {}), order = Array.isArray(raw.order) ? raw.order.filter((x, i, a) => WIDGETS.includes(x) && a.indexOf(x) === i) : [];
@@ -35,14 +36,14 @@ export function loadLayout() {
 }
 export function loadFilter() {
   const f = getJson('dashF', {});
-  return { days: Object.hasOwn(PERIODS, f.days) ? +f.days : 30, kind: f.kind === 'walk' || f.kind === 'run' ? f.kind : '', weather: WEATHER_BUCKETS.includes(f.weather) ? f.weather : '', text: typeof f.text === 'string' ? f.text.slice(0, 40) : '' };
+  return { days: Object.hasOwn(PERIODS, f.days) ? +f.days : 30, kind: f.kind === 'walk' || f.kind === 'run' ? f.kind : '', weather: WEATHER_BUCKETS.includes(f.weather) ? f.weather : '', text: typeof f.text === 'string' ? f.text.slice(0, 40) : '', tags: Array.isArray(f.tags) ? f.tags.filter((x) => typeof x === 'string' && /^(t[a-z0-9]{2,10}|_none)$/.test(x)).slice(0, 30) : [] };
 }
 const saveFilter = (f) => setJson('dashF', f);
 
 /** Everything the widgets need, computed once per draw. */
 export async function loadContext(now = Date.now()) {
   const all = await listWorkouts({ points: false }), prof = profile(), f = loadFilter(), ov = getJson('barOv', null);
-  const rows = filterWorkouts(all, { since: f.days ? now - f.days * DAY : 0, kind: f.kind, weather: f.weather, text: f.text }, workoutText);
+  const rows = filterWorkouts(all, { since: f.days ? now - f.days * DAY : 0, kind: f.kind, weather: f.weather, text: f.text, tags: f.tags }, workoutText);
   return { all, rows, f, now, prof, ov, plan: weeklyTarget(all, prof.age, now, ov), status: weekStatus(all, prof.age, now, ov), steps: stepSeries(all, 14, now, prof.heightCm, native.stepsDays()), alerts: alertStore.load(), routes: await listRoutes() };
 }
 
@@ -60,6 +61,10 @@ function adviceCard(adv) {
     adv.tips.length ? h('ul', null, adv.tips.map((x) => h('li', null, t(x.key, x.params)))) : null, h('small', { class: 'note' }, t('effAdviceNote')));
 }
 export const W = {
+  tags: {
+    summary: (c) => (loadTags().length ? tagCompare(c.rows, c.f.tags.slice(0, 3)) : h('p', { class: 'note' }, t('tagsWidgetHint'))),
+    detail: (c) => [h('p', { class: 'note' }, t('tagsCompareHint')), tagCompare(c.rows, c.f.tags), h('a', { class: 'btn ghost', href: '#/tags' }, t('tagsManage'))],
+  },
   effort: {
     summary: (c) => { const adv = effortAdvice(c.all, c.plan, c.now); return h('div', null, stat(t('effortOf', { done: c.status.done, plan: c.plan.minutes }), t(c.status.status === 'ahead' ? 'effAhead' : c.status.status === 'on' ? 'effOn' : 'effBehind')), meter(c.status.share, t('effortOf', { done: c.status.done, plan: c.plan.minutes })),
       barChart(weeklySeries(c.all, c.now, 6).map((x, i, a) => ({ v: x.min, label: '', cls: i === a.length - 1 ? 'now' : '' })), { band: adv.band, h: 54 }), h('p', { class: 'note effadv' }, t('effNextBand', { lo: adv.band[0], hi: adv.band[1] }))); },
@@ -130,11 +135,12 @@ let filtersOpen = false; // the filters stay folded until someone opens them (or
 function filterBar(c, redraw) {
   const f = { ...c.f }, upd = (k, v) => { f[k] = v; saveFilter(f); redraw(); };
   const sel = (label, key, opts) => h('label', { class: 'fsel' }, h('span', { class: 'cap' }, label), h('select', { onchange: (e) => upd(key, key === 'days' ? +e.target.value : e.target.value) }, opts.map(([v, l]) => h('option', { value: v, selected: String(v) === String(f[key]) }, l))));
-  const active = (f.days !== 30 ? 1 : 0) + (f.kind ? 1 : 0) + (f.weather ? 1 : 0) + (f.text ? 1 : 0);
+  const active = (f.days !== 30 ? 1 : 0) + (f.kind ? 1 : 0) + (f.weather ? 1 : 0) + (f.text ? 1 : 0) + (f.tags.length ? 1 : 0);
   return h('details', { class: 'fold', open: filtersOpen || active > 0 }, h('summary', { onclick: (e) => { filtersOpen = !e.currentTarget.parentElement.open; } }, t('filtersTitle'), active ? ` (${active})` : ''), h('div', { class: 'filters', role: 'group', 'aria-label': t('period') },
     sel(t('period'), 'days', Object.entries(PERIODS).map(([d, k]) => [d, t(k)])), sel(t('kind'), 'kind', [['', t('kindAll')], ['walk', t('walk')], ['run', t('run')]]),
     sel(t('weatherFilter'), 'weather', [['', t('weatherAll')], ...WEATHER_BUCKETS.map((b) => [b, bucketLabel(b)])]),
-    h('label', { class: 'fsel grow' }, h('span', { class: 'cap' }, t('filterText')), h('input', { type: 'search', value: f.text, maxLength: 40, onchange: (e) => upd('text', e.target.value.trim()) }))));
+    h('label', { class: 'fsel grow' }, h('span', { class: 'cap' }, t('filterText')), h('input', { type: 'search', value: f.text, maxLength: 40, onchange: (e) => upd('text', e.target.value.trim()) })),
+    tagFilter(f.tags, (ids) => upd('tags', ids))));
 }
 
 /** A calm line at the top: a greeting and a nudge in the morning and afternoon, the day's numbers in the evening (or once you have exercised today). Not for a brand-new install. */

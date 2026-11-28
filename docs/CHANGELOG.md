@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.0
+- **Interim finish point**: the "mark point" button is now **Interim finish point** (same orange button, one tap, nothing is asked, measuring goes on by itself). It saves distance, time, pace and now also the **energy** so far; the cue says them aloud / on screen and the summary and history table gain an energy column next to the stretch since the previous point.
+- **Tags for workouts**: create, rename and delete your own tags (`#/tags`, also from Settings and the picker), choose them before the start (the last choice is pre-selected) and change them afterwards on the summary or the workout page. **History** and the **dashboard** filter by one or several tags (or "No tag"), a new **Tags** dashboard widget compares the tags side by side (workouts, total km, average and best pace, average km, energy), so a run with a friend is not compared with a run alone by mistake.
+- **Cool-down walk measured by itself**: after a run is saved the app keeps measuring the walk that follows, until you stop for a few minutes or tap *Cool-down walk finished*; the summary and the workout page show its distance, time and energy (saved with the run, not added to the run's totals). A Settings switch turns it off. If the app is closed during that walk, it is lost.
+- Tests: `tags-cooldown.test.js`; one e2e step for interim points, tags and the cool-down walk (he and en, axe).
+
 ## 0.31.3
 - `wu_hip_circles` replaced by the illustrator's clean round-5 redraw (no annotation arrows; hips left, down, right, back around the circle). All 24 exercises now use full-figure drawings.
 

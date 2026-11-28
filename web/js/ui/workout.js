@@ -10,9 +10,9 @@ import { h, setChildren } from '../util.js';
 import { t, getLang } from '../i18n.js';
 import { icon, setNeedle } from '../icons.js';
 import { pose } from './character.js';
-import { addMark, isWaiting, startNow, stoppedFor, newWorkout, addFix, pause, resume, finish, elapsedMs, avgPaceSec, recentPaceSec, kcal, isPaused } from '../workout.js';
+import { addMark, isWaiting, startNow, stoppedFor, newWorkout, addFix, pause, resume, finish, elapsedMs, avgPaceSec, recentPaceSec, kcal, isPaused, sanitizeTagIds } from '../workout.js';
 import { fmtClock, fmtKm, fmtPace, fmtPaceUnit } from '../format.js';
-import { active, saveWorkout, getNum, getPref, setPref, getJson, listWorkouts, listRoutes, getWorkout, updateWorkout, profile } from '../store.js';
+import { active, saveWorkout, getNum, getPref, setPref, getJson, listWorkouts, listRoutes, getWorkout, updateWorkout, profile, setJson } from '../store.js';
 import { checkWorkout } from '../effort.js';
 import { pushAlert } from './notify.js';
 import { alertCard } from './alerts.js';
@@ -31,6 +31,8 @@ import { syncNative } from '../syncNative.js';
 import { marksTable } from './marks.js';
 import { createNav, turnsOf, cueOf, newSaid } from '../nav.js';
 import { coolDownMinutes } from '../exercises.js';
+import { newCool, coolFix, coolOver, coolResult } from '../cooldown.js';
+import { tagPicker, loadTags } from './tags.js';
 import { turnIcon, distText, turnText } from './directions.js';
 
 const HOLD_MS = 900, MIN_SAVE_M = 10; // a workout shorter than this is not worth a history entry
@@ -40,6 +42,7 @@ export function renderWorkout(kind, go, routeId) {
   if (w && !isPaused(w) && native.trackAvailable()) for (const f of native.trackDrain()) addFix(w, { lat: f[0], lon: f[1], t: f[2], acc: f[3] }); // the background service kept recording while the app was closed
   if (w) { kind = w.kind; if (!isPaused(w)) pause(w, w.last?.t || Date.now()); phase = 'paused'; if (native.trackAvailable()) native.trackStop(); } // a reopened workout waits paused: the background service must not keep running // a reloaded workout waits, so the gap is not counted
   const sr = document.getElementById('sr');
+  let tagSel = sanitizeTagIds(getJson('lastTags', [])), cool = null, coolRes = null; // the tags chosen for the next workout; the cool-down walk being measured after a run, and its result
 
   const rhythm = createRhythm({ onChange: (on) => { metroBtn.setAttribute('aria-pressed', String(on)); metroBtn.classList.toggle('on', on); } });
   const val = (cls) => h('div', { class: `val ${cls}` }, '–');
@@ -143,7 +146,9 @@ export function renderWorkout(kind, go, routeId) {
   // ---------- tracking ----------
   // One door for GPS fixes, from the page's own watch AND from the Android background service (a duplicate fix is rejected by addFix: same or older time).
   function feed(fix, src = 'native') {
-    if (!w || phase !== 'running' || (src === 'page' && nativeOn)) return; // one source at a time: while the background service is on, its fixes are the only ones
+    if (src === 'page' && nativeOn) return; // one source at a time: while the background service is on, its fixes are the only ones
+    if (cool && phase === 'done') { coolFix(cool, fix); return; } // the cool-down walk after a saved run
+    if (!w || phase !== 'running') return
     const n = w.splits.length;
     if (addFix(w, fix)) {
       const fresh = Date.now() - fix.t < 8000; // a fix recorded while the screen was off is old news: the service already spoke it, and cues about it would mislead
@@ -159,7 +164,7 @@ export function renderWorkout(kind, go, routeId) {
   /** Tells the Android service how to speak the kilometre times while the screen is off (it counts from where the page is now). */
   function syncVoice() { if (!native.available) return; native.setVoice({ on: getPref('voice', '0') === '1', lang: getLang(), tpl: t('speakSplit'), dist: w ? Math.round(w.distanceM) : 0, moving: w ? Math.round(w.movingMs) : 0 }); }
   const trackOff = () => { if (native.trackAvailable()) native.trackStop(); nativeOn = false; trackTries = 0; trackNext = 0; };
-  function drainNative() { if (phase !== 'running' || !native.trackAvailable()) return; trackOn(); for (const f of native.trackDrain()) feed({ lat: f[0], lon: f[1], t: f[2], acc: f[3] }); }
+  function drainNative() { if ((phase !== 'running' && !cool) || !native.trackAvailable()) return; trackOn(); for (const f of native.trackDrain()) feed({ lat: f[0], lon: f[1], t: f[2], acc: f[3] }); }
   function startGps() {
     if (!navigator.geolocation) { gps = 'missing'; return; }
     watch = navigator.geolocation.watchPosition((pos) => {
@@ -183,16 +188,17 @@ export function renderWorkout(kind, go, routeId) {
     tick();
   }
   function mark() {
-    if (!w || phase !== 'running') return; const m = addMark(w, Date.now());
+    if (!w || phase !== 'running') return; const m = addMark(w, Date.now(), getNum('weight', 70, 30, 250));
     if (!m) { sr.textContent = t('wkMarkNone'); return; }
-    const text = t('wkMarked', { n: m.n, km: (m.distM / 1000).toFixed(2), time: fmtClock(m.elapsedMs), pace: m.paceSec > 0 ? fmtPace(m.paceSec) : '–' });
+    const text = t('wkMarked', { n: m.n, km: (m.distM / 1000).toFixed(2), time: fmtClock(m.elapsedMs), pace: m.paceSec > 0 ? fmtPace(m.paceSec) : '–', kcal: m.kcal });
     cueQueue.push({ text, key: '' }); pumpCues(); if (getPref('cueVibrate', '1') !== '0') try { navigator.vibrate?.([40, 40, 40]); } catch { /* not supported */ } persist(); paintMap(); paint();
   }
   function announceNow() { if (!w) return; const text = t('announceNow', { km: (w.distanceM / 1000).toFixed(2), min: Math.floor(elapsedMs(w, Date.now()) / 60000) }); cueQueue.length = 0; clearTimeout(cueTimer); cueEl.hidden = true; cueQueue.push({ text, key: '' }); pumpCues(); /* shown at once, spoken when the voice is on (say() is in pumpCues) */ }
+  // (a tag deleted since the last workout is not carried over into the next one: see w.tags below)
   function onMain(instant = false) {
     const n = Date.now();
     if (phase === 'ready' && !instant && Number(getPref('countdown', '0')) > 0) return startCountdown(Number(getPref('countdown', '0')));
-    if (phase === 'ready') { w = newWorkout(kind, n, { waitForMotion: autoStart() }); fired = new Set(); phase = 'running'; keepAwake(true); rhythm.setRunning(true); trackOn(); }
+    if (phase === 'ready') { w = newWorkout(kind, n, { waitForMotion: autoStart() }); w.tags = tagSel.filter((id) => loadTags().some((x) => x.id === id)); fired = new Set(); phase = 'running'; keepAwake(true); rhythm.setRunning(true); trackOn(); }
     else if (phase === 'running') { drainNative(); pause(w, n); phase = 'paused'; rhythm.setRunning(false); trackOff(); persist(); }
     else if (phase === 'paused') { native.trackDrain(); resume(w, n); phase = 'running'; keepAwake(true); rhythm.setRunning(true); trackOn(); }
     paint();
@@ -205,9 +211,26 @@ export function renderWorkout(kind, go, routeId) {
   async function end(save) {
     const keep = save && w && w.distanceM >= MIN_SAVE_M;
     if (w) { finish(w, Date.now()); if (keep) saved = await saveWorkout(w); }
-    active.clear(); rhythm.destroy(); keepAwake(false); trackOff();
-    if (keep) { await effortCheck(); await afterSave(); syncNative(); phase = 'done'; paint(); } else { if (save) sr.textContent = t('tooShort'); w = null; location.hash = '#/'; }
+    const coolOn = keep && kind === 'run' && getPref('coolAuto', '1') !== '0' && gps !== 'denied' && gps !== 'missing';
+    active.clear(); rhythm.destroy(); keepAwake(false); if (coolOn) cool = newCool(Date.now()); else trackOff(); // the cool-down walk is measured from here, so the location service stays on
+    if (keep) { await effortCheck(); await afterSave(); syncNative(); phase = 'done'; paint(); paintCool(); } else { if (save) sr.textContent = t('tooShort'); w = null; location.hash = '#/'; }
   }
+
+  // ---------- the cool-down walk after a run: measured by itself until a long stop or a tap, saved WITH the run (never added to the run's totals) ----------
+  const coolLive = h('div', { class: 'card coolbox', id: 'cool-live', role: 'status', hidden: true });
+  const coolLine = (r) => t('coolLine', { km: (r.distM / 1000).toFixed(2), min: Math.max(1, Math.round(r.elapsedMs / 60000)), kcal: r.kcal });
+  function paintCool() {
+    const live = cool ? coolResult(cool, getNum('weight', 70, 30, 250)) : null, shown = cool ? live : coolRes; coolLive.hidden = !cool && !coolRes;
+    if (coolLive.hidden) return; const key = `${!!cool}|${shown ? coolLine(shown) : ''}`; if (coolLive.dataset.k === key) return; coolLive.dataset.k = key;
+    setChildren(coolLive, h('h2', null, cool ? t('coolLive') : t('coolTaken')), cool ? h('p', { class: 'note' }, t('coolMeasuring')) : null, shown ? h('b', { class: 'coollive', id: 'cool-line' }, coolLine(shown)) : h('p', { class: 'note' }, t('coolNone')),
+      cool ? h('button', { type: 'button', class: 'btn', id: 'cool-end', onclick: () => finishCool() }, t('coolEnd')) : null);
+  }
+  async function finishCool() {
+    if (!cool) return; const c = cool; cool = null; trackOff(); coolRes = coolResult(c, getNum('weight', 70, 30, 250));
+    if (coolRes && saved) { try { saved = (await updateWorkout(saved.startedAt, { cooldown: coolRes })) || saved; } catch { /* the walk is shown either way */ } }
+    paintCool();
+  }
+  const coolTick = () => { if (!cool) return; if (coolOver(cool, Date.now())) finishCool(); else if (!document.hidden) paintCool(); };
 
   // After saving: the weather during the workout (from the saved forecast, when the person uses the online forecast) and the route box (recognise / save / follow).
   async function afterSave() {
@@ -261,7 +284,7 @@ export function renderWorkout(kind, go, routeId) {
     const main = phase === 'ready' ? [icon('play', 36), t('start')] : phase === 'running' ? [icon('pause', 36), t('pause')] : [icon('play', 36), t('resume')];
     setChildren(mainBtn, main); mainBtn.classList.toggle('is-pause', phase === 'running');
     const stats = h('div', { class: 'wk-stats' }, h('div', { class: 'metric hero' }, h('div', { class: 'cap' }, `${t('distance')} (${t('km')})`), vDist), h('div', { class: 'wk-two' }, cardA, cardB));
-    setChildren(body, phase === 'ready' ? gpsCard : stats, waitEl, mapBox, rhythm.el,
+    setChildren(body, phase === 'ready' ? gpsCard : stats, phase === 'ready' ? h('div', { class: 'card tagcard' }, h('h2', null, t('tagsOf')), tagPicker(tagSel, (ids) => { tagSel = ids; setJson('lastTags', ids); }, { id: 'ready-tags' })) : null, waitEl, mapBox, rhythm.el,
       phase === 'confirm' ? confirmBar : h('div', { class: 'wk-tools' }, metroBtn, voiceBtn, sunBtn, navBtn),
       phase === 'confirm' ? null : h('div', { class: 'controls' }, phase === 'ready' ? h('span') : finishBtn, mainBtn), phase === 'running' ? markBtn : null);
   }
@@ -276,7 +299,7 @@ export function renderWorkout(kind, go, routeId) {
     const row = (k, v) => h('div', { class: 'row' }, h('span', null, k), h('b', null, v));
     return h('div', { class: 'summary' }, pose('cheer', 120), h('h2', null, t('summary')), trackPicture(w.points, 300, 180, { marks: w.marks, title: t('summary') }), marksTable(w.marks),
       h('div', { class: 'rows' }, row(t('distance'), fmtKm(w.distanceM)), row(t('time'), fmtClock(mins)), row(t('movingTime'), fmtClock(w.movingMs)), row(t('avgPace'), fmtPaceUnit(avgPaceSec(w))), row(t('kcal'), `${kcal(w, getNum('weight', 70, 30, 250))} ${t('kcalUnit')}`)),
-      coolCard(w), workoutShareBox(w), recordEl, planEl, routeEl, headsUp ? h('div', null, h('h2', null, t('headsUp')), alertCard(headsUp)) : null,
+      coolLive, coolCard(w), saved ? h('div', { class: 'card' }, h('h2', null, t('tagsOf')), tagPicker(saved.tags || [], async (ids) => { saved = (await updateWorkout(saved.startedAt, { tags: ids })) || saved; }, { id: 'sum-tags' })) : null, workoutShareBox(w), recordEl, planEl, routeEl, headsUp ? h('div', null, h('h2', null, t('headsUp')), alertCard(headsUp)) : null,
       h('a', { class: 'btn', href: '#/' }, t('done')));
   }
 
@@ -292,9 +315,9 @@ export function renderWorkout(kind, go, routeId) {
   let ticks = 0;
   paintMap();
   if (go && phase === 'ready') { history.replaceState(null, '', `#/workout/${kind}${routeId ? `/r/${routeId}` : ''}`); onMain(true); } // "measure now": start at once, and forget the /go address so Back or a reload never starts another one
-  tickId = setInterval(() => { drainNative(); ++ticks; navTick(); if (phase === 'running' && w && isWaiting(w) && (gps === 'denied' || gps === 'missing')) { startNow(w, Date.now()); paint(); } /* no position to tell the start from: measure from now */ if (phase === 'running' && ticks % 30 === 0) persist(); /* the save heartbeat runs even with the screen off */ if (document.hidden) return; /* nobody is looking: no painting */ paint(); paintGhost(); checkStopped(); if (phase === 'running' && Date.now() - mapAt >= 3000) paintMap(); }, 1000);
+  tickId = setInterval(() => { drainNative(); ++ticks; navTick(); coolTick(); if (phase === 'running' && w && isWaiting(w) && (gps === 'denied' || gps === 'missing')) { startNow(w, Date.now()); paint(); } /* no position to tell the start from: measure from now */ if (phase === 'running' && ticks % 30 === 0) persist(); /* the save heartbeat runs even with the screen off */ if (document.hidden) return; /* nobody is looking: no painting */ paint(); paintGhost(); checkStopped(); if (phase === 'running' && Date.now() - mapAt >= 3000) paintMap(); }, 1000);
   const onHide = () => { keysSent = null; syncKeys(); if (document.hidden) persist(); else if (phase === 'running') { keepAwake(true); drainNative(); } };
   document.addEventListener('visibilitychange', onHide); addEventListener('pagehide', persist);
-  el.cleanup = () => { delete document.body.dataset.sun; clearTimeout(cdTimer); removeEventListener('stepup-native', onKey); native.handsFree(false); clearInterval(tickId); clearTimeout(holdT); navigator.geolocation?.clearWatch(watch); document.removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', persist); persist(); rhythm.destroy(); keepAwake(false); };
+  el.cleanup = () => { if (cool) finishCool(); delete document.body.dataset.sun; clearTimeout(cdTimer); removeEventListener('stepup-native', onKey); native.handsFree(false); clearInterval(tickId); clearTimeout(holdT); navigator.geolocation?.clearWatch(watch); document.removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', persist); persist(); rhythm.destroy(); keepAwake(false); };
   return el;
 }

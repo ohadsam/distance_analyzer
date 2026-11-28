@@ -355,3 +355,16 @@ html[data-calm="1"] .pbar.indeterminate .pbtrack i, html[data-calm="1"] .pbar .p
 .dirs > summary { min-block-size: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
 
 .livewrap { position: relative; }
+
+/* tags, interim points and the cool-down walk */
+.tagpick .chips, .tagfilter { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 8px; }
+.tagadd { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-block: 8px; }
+.tagadd input { flex: 1 1 110px; inline-size: 110px; max-inline-size: 100%; box-sizing: border-box; min-inline-size: 0; min-block-size: 44px; }
+.tagadd .btn { flex: 0 0 auto; }
+.tagrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tagrow input { flex: 1 1 110px; inline-size: 110px; max-inline-size: 100%; box-sizing: border-box; min-inline-size: 0; min-block-size: 44px; }
+.tagcard h2, .coolbox h2 { margin-block-start: 0; }
+.rowtags { display: block; color: var(--muted); }
+.coolbox .coollive { display: block; font-size: 1.25rem; margin-block: 6px; }
+.tagcmp th, .tagcmp td { white-space: nowrap; }
+.tagpick > a { display: inline-flex; align-items: center; min-block-size: 44px; }

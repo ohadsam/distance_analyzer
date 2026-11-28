@@ -10,11 +10,11 @@ export const weekStart = (t) => { const d = new Date(dayStart(t)); d.setDate(d.g
 export const speedKmh = (w) => (w.movingMs > 0 ? (w.distanceM / 1000) / (w.movingMs / 3600000) : 0);
 export const paceSec = (w) => (w.distanceM >= 20 ? w.movingMs / 1000 / (w.distanceM / 1000) : 0);
 
-/** Filter: { since (ms), until (ms), kind ('walk'|'run'|''), text, weather ('' | bucket id) }. Text is matched against the searchable string of the workout. */
+/** Filter: { since (ms), until (ms), kind ('walk'|'run'|''), text, weather ('' | bucket id), tags (any of these tag ids; '_none' = untagged) }. Text is matched against the searchable string of the workout. */
 export function filterWorkouts(rows, f = {}, haystack = () => '') {
   const q = (f.text || '').trim().toLowerCase();
   return rows.filter((w) => (!f.since || w.startedAt >= f.since) && (!f.until || w.startedAt < f.until) && (!f.kind || w.kind === f.kind)
-    && (!f.weather || weatherBucket(w.weather) === f.weather) && (!q || haystack(w).toLowerCase().includes(q)));
+    && (!f.weather || weatherBucket(w.weather) === f.weather) && (!f.tags?.length || f.tags.some((id) => (id === '_none' ? !w.tags?.length : w.tags?.includes(id)))) && (!q || haystack(w).toLowerCase().includes(q)));
 }
 
 export function totals(rows) {

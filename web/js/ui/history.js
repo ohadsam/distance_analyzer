@@ -11,17 +11,19 @@ import { fmtKm, fmtClock, fmtPaceUnit, fmtDate, workoutText } from '../format.js
 import { recordFlags } from '../records.js';
 import { paceSec } from '../stats.js';
 import { avgPaceSec, kcal } from '../workout.js';
+import { hasAnyTag } from '../tags.js';
+import { tagFilter, tagPicker } from './tags.js';
 
 import { summaryBox } from './routes.js';
 import { getNum } from '../store.js';
 
 export function renderHistory() {
-  const list = h('div', { class: 'list' }), state = { q: '', sort: 'new', only: false }; let rows = [], flags = new Map();
+  const list = h('div', { class: 'list' }), state = { q: '', sort: 'new', only: false, tags: [] }, tagBar = h('div', { id: 'hist-tags' }); let rows = [], flags = new Map();
   const sorters = { new: (a, b) => b.startedAt - a.startedAt, long: (a, b) => b.distanceM - a.distanceM, fast: (a, b) => (paceSec(a) || 9e9) - (paceSec(b) || 9e9) };
   const draw = () => {
-    const q = state.q.trim().toLowerCase(), shown = rows.filter((r) => (!q || workoutText(r).toLowerCase().includes(q)) && (!state.only || flags.has(r.startedAt)) && (state.sort !== 'fast' || paceSec(r) > 0 && r.distanceM >= 1000)).sort(sorters[state.sort]);
+    const q = state.q.trim().toLowerCase(), shown = rows.filter((r) => (!q || workoutText(r).toLowerCase().includes(q)) && (!state.only || flags.has(r.startedAt)) && hasAnyTag(r, state.tags) && (state.sort !== 'fast' || paceSec(r) > 0 && r.distanceM >= 1000)).sort(sorters[state.sort]);
     setChildren(list, shown.length ? shown.map((r) => workoutRow(r, flags.get(r.startedAt) || [])) : rows.length ? h('p', { class: 'note' }, t('drillNone')) : emptyState('no-workouts', t('noWorkouts')));
-    chips();
+    setChildren(tagBar, tagFilter(state.tags, (ids) => { state.tags = ids; draw(); })); chips();
   };
   const chipEls = [['new', 'histNewest'], ['long', 'histLongest'], ['fast', 'histFastest']].map(([k, key]) => h('button', { type: 'button', class: 'chip', 'data-sort': k, onclick: () => { state.sort = k; draw(); } }, t(key)));
   chipEls.push(h('button', { type: 'button', class: 'chip', 'data-sort': 'rec', onclick: () => { state.only = !state.only; draw(); } }, t('histRecords')));
@@ -30,7 +32,7 @@ export function renderHistory() {
   const SR = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
   const input = h('input', { type: 'search', id: 'hist-q', maxLength: 40, 'aria-label': t('filterText'), placeholder: t('filterText'), oninput: (e) => { state.q = e.target.value; draw(); } });
   const mic = SR ? h('button', { type: 'button', class: 'btn ghost', id: 'hist-voice', onclick: () => { try { const r = new SR(); r.lang = getLang() === 'he' ? 'he-IL' : 'en-US'; r.onresult = (e) => { input.value = e.results[0][0].transcript.slice(0, 40); state.q = input.value; draw(); }; r.start(); } catch { /* not allowed */ } } }, t('histVoice')) : null;
-  const el = h('section', null, h('h1', null, t('history')), h('div', { class: 'hist-tools' }, input, mic), bar, list);
+  const el = h('section', null, h('h1', null, t('history')), h('div', { class: 'hist-tools' }, input, mic), bar, tagBar, list);
   listWorkouts({ points: false }).then((all) => { if (el.alive === false) return; rows = all; flags = recordFlags(all); draw(); });
   chips(); el.cleanup = () => { el.alive = false; };
   return el;
@@ -46,6 +48,8 @@ export function renderDetail(id) {
     const w = { ...r, kind: r.kind }, row = (k, v) => h('div', { class: 'row' }, h('span', null, k), h('b', null, v));
     setChildren(box, h('h1', null, `${t(r.kind)} · ${fmtDate(r.startedAt, getLang())}`), trackPicture(r.points, 300, 180, { marks: r.marks || [], title: t(r.kind) }), marksTable(r.marks),
       h('div', { class: 'rows' }, row(t('distance'), fmtKm(r.distanceM)), row(t('time'), fmtClock(r.elapsedMs || r.movingMs)), row(t('movingTime'), fmtClock(r.movingMs)), row(t('avgPace'), fmtPaceUnit(avgPaceSec(w))), row(t('kcal'), `${kcal(w, getNum('weight', 70, 30, 250))} ${t('kcalUnit')}`)),
+      r.cooldown ? h('div', { class: 'rows', id: 'detail-cool' }, row(t('coolTaken'), t('coolLine', { km: (r.cooldown.distM / 1000).toFixed(2), min: Math.max(1, Math.round(r.cooldown.elapsedMs / 60000)), kcal: r.cooldown.kcal }))) : null,
+      h('div', { class: 'card' }, h('h2', null, t('tagsOf')), tagPicker(r.tags || [], async (ids) => { await updateWorkout(r.startedAt, { tags: ids }); }, { id: 'detail-tags' })),
       workoutShareBox(r), r.points.length >= 5 ? summaryBox(r) : null,
       weatherForm(r),
       r.splits.length ? h('h2', null, t('splits')) : null,

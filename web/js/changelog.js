@@ -1,5 +1,8 @@
 // "What is new", in the app's two languages: user-facing bullets only, newest first. docs/CHANGELOG.md is the developer copy (a unit test keeps the two in step).
 export const CHANGES = [
+  { v: '0.32.0',
+    en: ['Interim finish point: one tap saves distance, time, pace and energy so far, and measuring goes on by itself.', 'Tags for workouts (alone, with a friend, a group...): choose them, filter History and the dashboard by tag, and compare tags side by side.', 'The cool-down walk after a run is measured by itself, until you stop for a few minutes or tap "Cool-down walk finished"; its distance and energy appear in the summary.'],
+    he: ['נקודת סיום ביניים: לחיצה אחת שומרת מרחק, זמן, קצב ואנרגיה עד כה, והמדידה ממשיכה מעצמה.', 'תגיות לאימונים (לבד, עם חבר, קבוצה...): בוחרים, מסננים את ההיסטוריה ולוח הבקרה לפי תגית ומשווים בין תגיות.', 'הליכת השחרור אחרי ריצה נמדדת מעצמה, עד שעוצרים לכמה דקות או לוחצים "הליכת השחרור הסתיימה"; המרחק והאנרגיה שלה מופיעים בסיכום.'] },
   { v: '0.31.3',
     en: ['Redrawn hip circles animation, with a clearer circle.'],
     he: ['אנימציה מחודשת לסיבובי אגן, עם סיבוב ברור יותר.'] },

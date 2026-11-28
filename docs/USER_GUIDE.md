@@ -3,7 +3,11 @@
 StepUp works in the browser (installable PWA) and as an Android app with the same screens.
 
 ## Marking points, maps and navigation
-During a run or walk the orange **Mark point** button saves where you are and the totals so far, and measuring goes on; the summary and the history show the numbered points. Every small map has an **Open the map** button: zoom with the buttons, the mouse wheel or two fingers, drag, **find an address**, **measure** a distance by tapping points; numbers on the line are kilometres. A planned or saved route has **written directions**. When you follow a route, a banner shows the next turn and the distance left, and the phone says "turn right" and so on (switch **Voice directions** in the workout tools).
+During a run or walk the orange **Interim finish point** button saves where you are and the totals so far (distance, time, pace and energy), and measuring goes on by itself without asking anything; the summary and the history show the numbered points.
+
+**Tags.** Mark workouts with your own tags (for example *Alone*, *With a friend*, *Group*): choose them on the ready screen, or later on the summary or the workout page; add, rename or delete tags in **Settings > Manage tags**. In History and in the dashboard filters, choose one or several tags (or *No tag*); the **Tags** widget compares them side by side, so different kinds of workouts are not compared by mistake.
+
+**Cool-down walk.** After a run, the app keeps measuring the walk that follows until you stop for a few minutes or tap *Cool-down walk finished*; the summary shows its distance, time and energy (it is saved with the run and not added to the run's totals). You can turn this off in Settings. Every small map has an **Open the map** button: zoom with the buttons, the mouse wheel or two fingers, drag, **find an address**, **measure** a distance by tapping points; numbers on the line are kilometres. A planned or saved route has **written directions**. When you follow a route, a banner shows the next turn and the distance left, and the phone says "turn right" and so on (switch **Voice directions** in the workout tools).
 
 ## Warm-up, cool-down and stretches
 Before a run or walk tap **Warm up first**; after a run the summary suggests how long to walk it off and the stretches. Both are also in Recommendations. Each exercise shows how to do it with the character and a timer that moves to the next one by itself.
