@@ -10,7 +10,7 @@ import { dayStart } from './stats.js';
 import { stepSeries, recommendedSteps } from './steps.js';
 import { weekStatus } from './effort.js';
 import { weeklySummary } from './challenge.js';
-import { active, getPref } from './store.js';
+import { active, getPref, setPref } from './store.js';
 import { onlineOn, fetchForecast } from './weatherApi.js';
 import { routineProfile, recommend } from './reco.js';
 
@@ -43,15 +43,15 @@ async function weeklyPart(now) {
 }
 
 async function smartPart(smart, now) {
-  const nd = getJson('nudge', {}), cheap = { lastMoveAt: 0, nudgesToday: nd.day === dayStart(now) ? nd.n | 0 : 0, lastNudgeAt: nd.last | 0, stepsToday: 0, goalSteps: 0, weekBehind: false, activeNow: !!active.load() };
+  const nd = getJson('nudge', {}), cheap = { lastMoveAt: 0, nudgesToday: nd.day === dayStart(now) ? nd.n | 0 : 0, lastNudgeAt: nd.last | 0, stepsToday: 0, goalSteps: 0, weekBehind: false, activeNow: !!active.load(), snoozeUntil: Number(getPref('nudgeSnooze', '0')) || 0 };
   if (!smartNudge(smart, cheap, now)) return; // the hour, the daily cap, the spacing and a running workout are decided before any data is loaded
   const rows = await listWorkouts({ points: false }), prof = profile(), today = rows.filter((w) => dayStart(w.startedAt) === dayStart(now)), n = getJson('nudge', {});
   const day = dayStart(now), state = n.day === day ? n : { day, n: 0, last: 0 };
   const series = stepSeries(rows, 14, now, prof.heightCm, native.stepsDays()), st = weekStatus(rows, prof.age, now, getJson('barOv', null));
-  const d = smartNudge(smart, { lastMoveAt: Math.max(0, ...today.map((w) => w.endedAt || w.startedAt)), nudgesToday: state.n, lastNudgeAt: state.last, stepsToday: series[series.length - 1].quality, goalSteps: recommendedSteps(series, prof.age), weekBehind: st.status === 'behind', activeNow: !!active.load() }, now);
+  const d = smartNudge(smart, { lastMoveAt: Math.max(0, ...today.map((w) => w.endedAt || w.startedAt)), nudgesToday: state.n, lastNudgeAt: state.last, stepsToday: series[series.length - 1].quality, goalSteps: recommendedSteps(series, prof.age), weekBehind: st.status === 'behind', activeNow: !!active.load(), snoozeUntil: cheap.snoozeUntil }, now);
   if (!d) return;
-  setJson('nudge', { day, n: state.n + 1, last: now });
-  pushAlert({ id: `nudge-${now}`, kind: 'reminder', title: d.kind === 'walk' ? 'rem_walk' : 'rem_move', lines: [d.why === 'behind' ? 'rem_behind_body' : 'rem_idle_body'], href: d.kind === 'walk' ? '#/workout/walk' : '' });
+  setJson('nudge', { day, n: cheap.snoozeUntil ? state.n : state.n + 1, last: now }); setPref('nudgeSnooze', '0'); // a snoozed reminder does not count against the daily cap
+  pushAlert({ id: `nudge-${now}`, kind: 'reminder', title: d.kind === 'walk' ? 'rem_walk' : 'rem_move', lines: [d.why === 'behind' ? 'rem_behind_body' : 'rem_idle_body'], params: { snooze: 1 }, href: d.kind === 'walk' ? '#/workout/walk' : '' });
 }
 
 /** A notification shortly before the person's usual time when the forecast says the weather is good (opt-in; uses the saved forecast, at most one request an hour). */

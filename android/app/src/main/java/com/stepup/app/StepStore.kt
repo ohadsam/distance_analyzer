@@ -43,6 +43,7 @@ object StepStore {
         for (k in keys.dropLast(KEEP_DAYS)) days.remove(k)
         p.edit().putLong("lastRaw", s.lastRaw).putString("day", s.day).putLong("steps", s.steps).putLong("boot", s.boot).putString("days", days.toString()).apply()
         Widgets.updateAll(ctx, StepsWidget::class.java) // only the steps widget follows a new reading
+        SedentaryStore.onSteps(ctx, s.steps) // the sitting reminder learns whether the person moved
     }
 
     /** The "count my steps all day" switch (Settings). On by default; it only does anything once the steps permission is granted. */

@@ -80,6 +80,7 @@ function fakeAndroid(init) {
   window.StepUpNative = { permissionState: () => JSON.stringify(perm), requestPermission(name) { n.permReq.push(name); if (perm[name] === 'ask') perm[name] = n.denyAll ? 'blocked' : 'granted'; changed(); }, openAppSettings() { n.settingsOpened = (n.settingsOpened || 0) + 1; },
     updateStart(url) { n.updateStarted.push(url); return n.updateRefuse ? false : true; }, updateRunning: () => false, appVersion: () => '9.9', keepAwake() {}, trackAvailable: () => true, trackStart() { n.started++; return true; }, trackStop() { n.stopped++; },
     trackDrain() { const f = JSON.stringify(n.fixes); n.fixes = []; return f; }, stepsAvailable: () => true, stepsSample() { n.sampled++; }, stepsKeepOn: () => n.keep !== false, stepsKeep(on) { n.keep = !!on; }, stepsDays: () => JSON.stringify(n.steps), 
+    setSedentary(j) { n.sed = JSON.parse(j); },
     setWidgetData(j) { n.widget = JSON.parse(j); }, share(x) { n.shared = x; return true; }, handsFree(on) { n.hands = on; }, saveGpx(t, name) { n.gpx = t; n.gpxName = name; queueMicrotask(() => dispatchEvent(new CustomEvent('stepup-native', { detail: { type: 'gpx-saved', ok: true } }))); return true; }, takePhoto() { queueMicrotask(() => dispatchEvent(new CustomEvent('stepup-native', { detail: { type: 'photo-taken', ok: true } }))); return true; },
     takenPhoto() { const c = document.createElement('canvas'); c.width = c.height = 64; c.getContext('2d').fillRect(0, 0, 64, 64); return c.toDataURL('image/jpeg'); }, shareImage(b) { n.sharedImage = b; return true; }, saveBackup(j, name) { n.backup = j; n.backupName = name; queueMicrotask(() => dispatchEvent(new CustomEvent('stepup-native', { detail: { type: 'backup-saved', ok: true } }))); return true; },
     pickBackup() { queueMicrotask(() => dispatchEvent(new CustomEvent('stepup-native', { detail: { type: 'backup-picked', ok: !!n.picked } }))); return true; }, takeBackup() { const p = n.picked || ''; n.picked = ''; return p; }, notificationsAllowed: () => false, requestNotifications() { n.reqNotif++; }, setNotifications(j) { n.notes = JSON.parse(j); }, takePendingHref() { const h = n.href; n.href = ''; return h; } };
@@ -653,6 +654,18 @@ await step('tag suggestions: a workout like a tag is offered that tag (one tap),
     await page.click('#tag-not-now'); await page.reload(); await page.waitForSelector('#detail-tags'); assert.equal(await page.locator('#tag-suggest').count(), 0, 'a dismissed suggestion does not come back');
     await page.evaluate(() => localStorage.setItem('da.dashF', JSON.stringify({ tags: ['tfr'] }))); await page.goto(base + '#/reco'); await page.waitForSelector('#reco-tags'); await page.waitForSelector('#reco-by-tags'); assert.match(await page.textContent('#reco-by-tags'), /With a friend/); assert.deepEqual(await axeViolations(page), [], `reco tags axe ${lang}`);
     await page.click('#reco-tags [data-tag="tfr"]'); await page.waitForFunction(() => !document.getElementById('reco-by-tags')); assert.deepEqual(errors, []);
+  }
+});
+await step('sitting reminders: the reminder offers "remind me in 15 / 30 / 60 min" (quiet until then), the gap between reminders is a setting, Android gets the settings and the texts (en, he)', async () => {
+  for (const lang of ['en', 'he']) {
+    const { page, errors } = await newPage({ lang, native: {} }); await page.goto(base + '#/settings'); await page.evaluate(() => document.querySelectorAll('details.sec').forEach((d) => { d.open = true; })); await page.waitForSelector('#s-gap');
+    await page.fill('#s-gap', '60'); await page.press('#s-gap', 'Tab'); await page.click('#s-smart'); await page.waitForTimeout(2200);
+    const sed = await page.evaluate(() => __n.sed); assert.ok(sed && sed.on === true && sed.gapMin === 60 && sed.snoozeLabels.length === 3 && sed.title && sed.body && sed.href === '#/workout/walk', JSON.stringify(sed)); assert.ok(sed.goal > 0, 'the steps goal goes along');
+    assert.deepEqual(await axeViolations(page), [], `settings axe ${lang}`);
+    await page.evaluate(() => localStorage.setItem('da.alerts', JSON.stringify([{ id: 'nudge-1', ts: Date.now(), kind: 'reminder', level: 'notice', title: 'rem_move', lines: ['rem_idle_body'], params: { snooze: 1 }, href: '', read: false }])));
+    await page.goto(base + '#/alerts'); await page.reload(); await page.waitForSelector('.snoozerow [data-snooze]'); assert.equal(await page.locator('.snoozerow [data-snooze]').count(), 3); assert.deepEqual(await axeViolations(page), [], `alerts axe ${lang}`);
+    const before = Date.now(); await page.click('.snoozerow [data-snooze="30"]'); await page.waitForSelector('[data-snoozed="30"]'); assert.equal(await page.locator('.snoozerow').count(), 0, 'the buttons give way to the confirmation');
+    const until = Number(await page.evaluate(() => localStorage.getItem('da.nudgeSnooze'))); assert.ok(until >= before + 29 * 60000 && until <= Date.now() + 31 * 60000, 'quiet for 30 minutes'); assert.deepEqual(errors, []);
   }
 });
 await step('interactive map: wheel and pinch zoom, drag, find an address, measure, a distance marker every km (map screen and the full-screen map), tiles only with the opt-in', async () => {

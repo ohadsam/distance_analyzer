@@ -38,17 +38,18 @@ export function dueReminders(list, lastCheck, now) {
 
 /**
  * The smart nudge. ctx = { lastMoveAt (ms, 0 = none today), nudgesToday, lastNudgeAt, stepsToday, goalSteps, weekBehind (bool), activeNow (bool: a workout is running) }.
- * Returns null (stay quiet) or { kind: 'walk'|'move', why: 'idle'|'behind' } - the UI words it. Quiet outside the person's waking hours,
+ * `snoozeUntil` (ms, 0 = none) is the time the person asked to be reminded again. Returns null (stay quiet) or { kind: 'walk'|'move', why: 'idle'|'behind' } - the UI words it. Quiet outside the person's waking hours,
  * while a workout runs, after the goal is met, and never more than `maxPerDay` times or closer than `gapMin` apart.
  */
 export function smartNudge(smart, ctx, now) {
   if (!smart.on || ctx.activeNow) return null;
-  const d = new Date(now), hour = d.getHours() + d.getMinutes() / 60;
+  if (ctx.snoozeUntil > now) return null; // "remind me in ...": quiet until the chosen time
+  const d = new Date(now), hour = d.getHours() + d.getMinutes() / 60, snoozed = ctx.snoozeUntil > 0; // the chosen time has come: remind again, whatever the spacing and the daily cap said
   if (hour < smart.fromHour || hour >= smart.toHour) return null;
-  if (ctx.nudgesToday >= smart.maxPerDay || (ctx.lastNudgeAt && now - ctx.lastNudgeAt < smart.gapMin * 60000)) return null;
+  if (!snoozed && (ctx.nudgesToday >= smart.maxPerDay || (ctx.lastNudgeAt && now - ctx.lastNudgeAt < smart.gapMin * 60000))) return null;
   if (ctx.goalSteps > 0 && ctx.stepsToday >= ctx.goalSteps) return null;
   const sinceMove = ctx.lastMoveAt ? now - ctx.lastMoveAt : now - new Date(d).setHours(smart.fromHour, 0, 0, 0);
-  if (sinceMove < smart.afterMin * 60000) return null;
+  if (!snoozed && sinceMove < smart.afterMin * 60000) return null;
   // late in the day with the week behind: a proper walk; otherwise a short movement break
   const late = hour >= 16 && hour < smart.toHour - 1;
   return { kind: ctx.weekBehind && late ? 'walk' : 'move', why: ctx.weekBehind && late ? 'behind' : 'idle' };

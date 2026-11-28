@@ -7,6 +7,7 @@ import { sanitizePlan, sessionDate } from './plan.js';
 import { onlineOn, cachedForecast } from './weatherApi.js';
 import { routineProfile, recommend } from './reco.js';
 import { debounce } from './util.js';
+import { sanitizeSmart } from './reminders.js';
 import { widgetSnapshot, weekDays } from './widgetData.js';
 import { nextSundayAt } from './challenge.js';
 import { profile } from './store.js';
@@ -67,6 +68,8 @@ async function sync() {
   // home-screen widgets: the weekly effort, the steps goal and the quick-start activity
   const prof = profile(), series = stepSeries(rows, 14, now, prof.heightCm, native.stepsDays());
   native.setWidgetData(widgetSnapshot({ goalSteps: recommendedSteps(series, prof.age), status: weekStatus(rows, prof.age, now, getJson('barOv', null)), kind: getPref('recoKind', 'walk'), last: lastText(rows), next: nextText(now), week: { ...weekDays(rows, now, effortMinutes), labels: dayLabels(now), start: weekStart(now), desc: weekDesc(rows, now) } }, t));
+  // the sitting reminder while the app is closed: the settings, today's step goal and the texts (the web app owns the wording, so it follows the language)
+  native.setSedentary({ ...sanitizeSmart(getJson('smart', {})), goal: recommendedSteps(series, prof.age), title: t('rem_move'), body: t('rem_idle_body'), href: '#/workout/walk', snoozeLabels: [15, 30, 60].map((n) => t('remSnoozeMin', { n })) });
 }
 /** Call whenever reminders, language or recommendation settings change (debounced). */
 export const syncNative = debounce(() => { sync().catch(() => { /* a failed sync must never break the app */ }); }, 1500);

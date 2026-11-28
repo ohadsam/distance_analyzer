@@ -78,6 +78,7 @@ class NativeBridge(private val activity: MainActivity) {
     @JavascriptInterface fun setWidgetData(json: String) { if (BridgeLimits.within(json, 6000)) Widgets.save(ctx, json) }
 
     // ---- notifications that fire while the app is closed ----
+    @JavascriptInterface fun setSedentary(json: String) { if (BridgeLimits.within(json, 4_000)) SedentaryStore.configure(ctx, json) }
     @JavascriptInterface fun setNotifications(json: String) { if (BridgeLimits.within(json, 60_000)) NotifyStore.replace(ctx, json) }
     // ---- permissions, asked from the page's Settings screen and start-up sheet ----
     @JavascriptInterface fun permissionState(): String = activity.permissionState()

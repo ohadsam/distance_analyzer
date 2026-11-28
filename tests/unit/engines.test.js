@@ -95,6 +95,15 @@ test('reminders: sanitising, due window (also across midnight), smart nudge rule
   assert.equal(smartNudge(s, ctx, new Date(2026, 10, 12, 23, 0).getTime()), null, 'quiet at night'); assert.equal(smartNudge(s, ctx, new Date(2026, 10, 12, 6, 0).getTime()), null);
   const late = new Date(2026, 10, 12, 17, 0).getTime(); assert.deepEqual(smartNudge(s, { ...ctx, lastMoveAt: late - 4 * 3600000, weekBehind: true }, late), { kind: 'walk', why: 'behind' });
 });
+test('sitting reminder: "remind me in ..." is quiet until the chosen time, then reminds again (not at night, not during a workout, not after the goal), outside the daily cap', () => {
+  const s = { ...sanitizeSmart({ on: true }), afterMin: 90 }, base = { lastMoveAt: NOW - 20 * 60000, nudgesToday: 3, lastNudgeAt: NOW - 30 * 60000, stepsToday: 1000, goalSteps: 8000, weekBehind: false, activeNow: false };
+  assert.equal(smartNudge(s, base, NOW), null, 'capped and only 20 minutes of sitting');
+  assert.equal(smartNudge(s, { ...base, snoozeUntil: NOW + 600000 }, NOW), null, 'snoozed: quiet');
+  assert.deepEqual(smartNudge(s, { ...base, snoozeUntil: NOW - 1 }, NOW), { kind: 'move', why: 'idle' }, 'the time has come: the cap, the gap and the 90 minutes do not apply');
+  assert.equal(smartNudge(s, { ...base, snoozeUntil: NOW - 1 }, new Date(2026, 10, 12, 23, 0).getTime()), null, 'still quiet at night');
+  assert.equal(smartNudge(s, { ...base, snoozeUntil: NOW - 1, activeNow: true }, NOW), null); assert.equal(smartNudge(s, { ...base, snoozeUntil: NOW - 1, stepsToday: 9000 }, NOW), null);
+  assert.equal(sanitizeSmart({ gapMin: 5 }).gapMin, 30); assert.equal(sanitizeSmart({ gapMin: 45 }).gapMin, 45);
+});
 test('alerts: sanitised (keys only, safe links), newest first, bounded, unread count', () => {
   const l = sanitizeAlerts([{ id: 'a', ts: 5, kind: 'effort', title: 'eff_long_title', lines: ['eff_long_why', 'bad key!'], params: { km: 12, '__proto__': 1, x: '<b>' }, href: '#/alerts', read: false }, { id: 'b', title: 'bad title!' }, { id: 'c', title: 'ok', href: 'javascript:alert(1)' }]);
   assert.equal(l.length, 2); assert.deepEqual(l[0].lines, ['eff_long_why']); assert.equal(l[0].params.km, 12); assert.equal(Object.hasOwn(l[0].params, '__proto__'), false); assert.equal(l[1].href, '');

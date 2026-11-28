@@ -1,5 +1,8 @@
 // "What is new", in the app's two languages: user-facing bullets only, newest first. docs/CHANGELOG.md is the developer copy (a unit test keeps the two in step).
 export const CHANGES = [
+  { v: '0.34.0',
+    en: ['Sitting reminders: during the hours you choose, StepUp suggests getting up and walking when you have not moved for a while; you choose how long you may sit and the gap between reminders.', 'Every reminder has "Remind me in 15 / 30 / 60 min". On Android it works while the app is closed.'],
+    he: ['תזכורות ישיבה: בשעות שתבחרו, StepUp מציעה לקום וללכת כשלא זזתם זמן מה; בוחרים כמה זמן מותר לשבת ומה המרווח בין תזכורות.', 'בכל תזכורת יש "תזכירו לי בעוד 15 / 30 / 60 דק׳". באנדרואיד זה עובד גם כשהאפליקציה סגורה.'] },
   { v: '0.33.0',
     en: ['Recommendations (best times, usual hours, routes) and the dashboard can be based on the tags you choose, for example only your runs with a friend.', 'After a workout the app offers to tag it when it looks like one of your tags, or asks whether it was a different kind of workout when it was very different from your usual.'],
     he: ['ההמלצות (שעות מומלצות, שעות רגילות והצעות מסלולים) ולוח הבקרה יכולים להתבסס על התגיות שבחרתם, למשל רק ריצות עם חבר.', 'אחרי אימון האפליקציה מציעה לתייג אותו כשהוא דומה לאחת התגיות, או שואלת אם זה סוג אימון אחר כשהוא שונה מאוד מהרגיל.'] },

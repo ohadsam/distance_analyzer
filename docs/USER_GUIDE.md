@@ -101,3 +101,5 @@ Settings -> **Calm animations** stops the moving pictures (the walking and runni
 
 ## User guide
 Settings -> **User guide** (or search "guide") opens a tour of the app with a picture for each area and a "Try it" button.
+
+**Sitting reminders.** In Settings > Reminders switch on *Sitting reminders*, choose the hours, how long you may sit without moving, the gap between reminders and the daily maximum. When you have sat too long StepUp suggests getting up and walking (quiet at night, while you work out and once you reached your steps goal). Every reminder has **Remind me in 15 / 30 / 60 min**. On Android the reminders also come while the app is closed (they need the steps permission).

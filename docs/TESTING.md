@@ -10,6 +10,7 @@ Run all: `npm run check && npm test && npm run e2e` (CI runs the same plus Andro
 | Android | CI only | `gradle testDebugUnitTest`, `lintDebug`, `assembleRelease` (no Android SDK in the sandbox) |
 
 ## Unit tests (tests/unit)
+- 0.34.0: `SedentaryMathTest.kt` (JVM: settings parsing, moving, when to remind, snooze), `engines.test.js` (snooze rules), e2e step `sitting reminders` (gap setting, snooze buttons, the Android hand-over with the texts; he and en). The notification itself, the alarm and the step readings need a phone (CI compiles, tests and lints the Kotlin only).
 - 0.33.0: `tags-cooldown.test.js` (suggestion rules: fits a tag, differs from the usual, too little history, tiny workouts, other kinds); e2e step `tag suggestions` (fits one tap, differs and dismissed, Recommendations by tags; he and en).
 - 0.32.0: `tags-cooldown.test.js` (tag list, tag ids on workouts, filter and stats by tags, interim point energy, cool-down walk: distance, idle tail, stop / cap, too short); e2e step for interim points + tags + the cool-down walk (he and en).
 - 0.29.0: `nav.test.js` (turns, steps, following, off route, loops, cues), `exercises.test.js`, `workout.test.js` (marks), `routeplan.test.js` (km markers), `core.test.js` (effort advice). e2e: mark points, interactive map (wheel, pinch, address, measure, km markers), navigation (banner, speech stub), exercises, effort chart + global search (he / en), planner at 320 / 360 px with the progress bar.

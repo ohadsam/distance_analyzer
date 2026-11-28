@@ -83,7 +83,7 @@ export function renderSettings(focusId) {
     h('h2', { id: 'f-s-rem' }, t('remTitle')), remindersBlock(),
     check('s-smart', t('remSmart'), smart.on, (on) => saveSmart({ on })), h('p', { class: 'note' }, t('remSmartHint')),
     field(t('remFrom'), num('s-from', 'smartFrom', smart.fromHour, 0, 23), 's-from'), field(t('remTo'), num('s-to', 'smartTo', smart.toHour, 1, 24), 's-to'),
-    field(t('remAfter'), num('s-after', 'smartAfter', smart.afterMin, 30, 480, 5), 's-after'), field(t('remMax'), num('s-max', 'smartMax', smart.maxPerDay, 1, 8), 's-max'),
+    field(t('remAfter'), num('s-after', 'smartAfter', smart.afterMin, 30, 480, 5), 's-after'), field(t('remMax'), num('s-max', 'smartMax', smart.maxPerDay, 1, 8), 's-max'), field(t('remGap'), num('s-gap', 'smartGap', smart.gapMin, 30, 480, 5), 's-gap'),
     nbtn, h('p', { class: 'note' }, t('remNote')),
     h('h2', null, t('setCues')), check('s-cues', t('setCues'), getPref('cues', '1') !== '0', (on) => setPref('cues', on ? '1' : '0')), h('p', { class: 'note' }, t('setCuesHint')),
     field(t('chSet'), select('s-challenge', String(challengeTarget(getPref('challengeN', '3'))), [['0', t('chOffOpt')], ...[2, 3, 4, 5].map((n) => [String(n), t('chN', { n })])], (v) => { setPref('challengeN', v); }), 's-challenge'), h('p', { class: 'note' }, t('chSetHint')),
@@ -115,7 +115,7 @@ export function renderSettings(focusId) {
   }
   el.append(...secs);
   // the smart-nudge numbers are stored together in one JSON object (validated on every read)
-  for (const [id, key] of [['s-from', 'fromHour'], ['s-to', 'toHour'], ['s-after', 'afterMin'], ['s-max', 'maxPerDay']]) el.querySelector(`#${id}`).onchange = (e) => saveSmart({ [key]: Number(e.target.value) });
+  for (const [id, key] of [['s-from', 'fromHour'], ['s-to', 'toHour'], ['s-after', 'afterMin'], ['s-max', 'maxPerDay'], ['s-gap', 'gapMin']]) el.querySelector(`#${id}`).onchange = (e) => saveSmart({ [key]: Number(e.target.value) });
   if (focusId && /^[\w-]{1,30}$/.test(focusId)) queueMicrotask(() => { const f = el.querySelector(`#f-${CSS.escape(focusId)}`) || el.querySelector(`#${CSS.escape(focusId)}`); const box = f?.closest('details'); if (box) { box.open = true; } f?.scrollIntoView({ block: 'center' }); (f?.querySelector('select,input,button') || f)?.focus?.({ preventScroll: true }); });
   return el;
 }

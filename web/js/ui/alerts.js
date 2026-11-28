@@ -4,7 +4,7 @@ import { h, setChildren } from '../util.js';
 import { t, getLang } from '../i18n.js';
 import { icon } from '../icons.js';
 import { alertStore, markAllRead } from '../alerts.js';
-import { setJson } from '../store.js';
+import { setJson, setPref } from '../store.js';
 import { weekStart } from '../stats.js';
 
 /** One alert as a card. Text comes from i18n keys + params, so it follows the language. */
@@ -14,9 +14,16 @@ export function alertCard(a, { onChange = () => {} } = {}) {
   const [what, risk, tip] = a.lines;
   return h('article', { class: `alert ${a.level} ${a.read ? '' : 'unread'}`, 'data-alert': a.id }, h('div', { class: 'ahead' }, icon(a.kind === 'effort' ? 'activity' : 'bell', 22), h('b', { class: 'grow' }, t(a.title, a.params)), h('small', null, when)),
     a.kind === 'effort' ? [sect(t('why'), what), sect(t('risk'), risk), sect(t('tip'), tip)] : (what ? h('p', null, t(what, a.params)) : null),
+    a.params.snooze === 1 ? snoozeRow(a, onChange) : a.params.snooze > 1 ? h('p', { class: 'note', 'data-snoozed': a.params.snooze }, t('remSnoozed', { n: a.params.snooze })) : null,
     a.params.newTarget > a.params.plan && !a.params.applied ? h('div', { class: 'asec' }, h('p', null, t('eff_plan', a.params)),
       h('button', { type: 'button', class: 'btn', onclick: () => { setJson('barOv', { week: weekStart(a.ts), minutes: Number(a.params.newTarget) }); alertStore.save(alertStore.load().map((x) => (x.id === a.id ? { ...x, params: { ...x.params, applied: 1 } } : x))); onChange(); announce(t('barApplied', { n: a.params.newTarget })); } }, t('applyBar', { n: a.params.newTarget })))
       : a.params.applied ? h('p', { class: 'note' }, t('barApplied', { n: a.params.newTarget })) : null);
+}
+/** "Remind me in ...": quiet until the chosen time, then the same reminder comes again (the sitting reminders, reminderLoop.js). */
+const SNOOZE_MIN = [15, 30, 60];
+function snoozeRow(a, onChange) {
+  const pick = (min) => { setPref('nudgeSnooze', String(Date.now() + min * 60000)); alertStore.save(alertStore.load().map((x) => (x.id === a.id ? { ...x, params: { ...x.params, snooze: min } } : x))); announce(t('remSnoozed', { n: min })); onChange(); };
+  return h('div', { class: 'asec snoozerow', role: 'group', 'aria-label': t('remSnoozeIn') }, h('b', null, t('remSnoozeIn')), h('div', { class: 'chips' }, SNOOZE_MIN.map((m) => h('button', { type: 'button', class: 'chip', 'data-snooze': m, onclick: () => pick(m) }, t('remSnoozeMin', { n: m })))));
 }
 const announce = (msg) => { const sr = document.getElementById('sr'); if (sr) sr.textContent = msg; };
 

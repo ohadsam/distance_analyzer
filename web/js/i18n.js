@@ -10,6 +10,7 @@ import { EN as EN10, HE as HE10 } from './strings10.js';
 import { EN as EN11, HE as HE11 } from './strings11.js';
 import { EN as EN12, HE as HE12 } from './strings12.js';
 import { EN as EN13, HE as HE13 } from './strings13.js';
+import { EN as EN14, HE as HE14 } from './strings14.js';
 // Hebrew + English. `t(key, params)` looks up the active language, falls back to English, then to the key.
 // Layout uses CSS logical properties, so flipping <html dir> is all RTL needs. Every key must exist in BOTH languages (unit test).
 export const STR = {
@@ -49,7 +50,7 @@ export const STR = {
   },
 };
 
-Object.assign(STR.en, EN, EN3, EN4, EN5, EN6, EN7, EN8, EN9, EN10, EN11, EN12, EN13); Object.assign(STR.he, HE, HE3, HE4, HE5, HE6, HE7, HE8, HE9, HE10, HE11, HE12, HE13);
+Object.assign(STR.en, EN, EN3, EN4, EN5, EN6, EN7, EN8, EN9, EN10, EN11, EN12, EN13, EN14); Object.assign(STR.he, HE, HE3, HE4, HE5, HE6, HE7, HE8, HE9, HE10, HE11, HE12, HE13, HE14);
 
 let lang = 'he';
 export const getLang = () => lang;
