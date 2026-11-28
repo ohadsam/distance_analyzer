@@ -233,7 +233,9 @@ await step('rhythm coach: silent while learning, then locks on the runner\'s cad
   await page.click('#wk-metro'); assert.equal(await page.locator('.rhythm:not([hidden])').count(), 0); assert.deepEqual(errors, []);
 });
 await step('rhythm coach without a motion sensor falls back to the manual rhythm', async () => {
-  const { page } = await newPage({ lang: 'en', clock: true }); await page.goto(base + '#/workout/run'); await page.waitForSelector('.big-btn');
+  const { page } = await newPage({ lang: 'en', clock: true });
+  await page.addInitScript(() => { const add = window.addEventListener.bind(window); window.addEventListener = (type, ...rest) => (type === 'devicemotion' ? undefined : add(type, ...rest)); }); // really no motion sensor (headless Chromium may deliver one empty reading under load, which would count as a sensor)
+  await page.goto(base + '#/workout/run'); await page.waitForSelector('.big-btn');
   await page.click('.big-btn'); await page.click('#wk-metro'); await page.clock.runFor(5000);
   assert.equal(await page.getAttribute('.rhythm', 'data-state'), 'locked'); assert.equal(await page.getAttribute('.rhythm', 'data-bpm'), '170'); assert.match(await page.textContent('.rhythm-label'), /No motion sensor/);
   await page.click('.rhythm-adjust button >> nth=1'); assert.equal(await page.getAttribute('.rhythm', 'data-bpm'), '172');

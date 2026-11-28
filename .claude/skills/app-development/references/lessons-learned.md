@@ -31,3 +31,11 @@ Welcome/empty states with art · Settings (collapsed sections, one-line summarie
 | Motion in screenshots | animated charts caught half-grown in the tour | run the journey with `reducedMotion: 'reduce'` |
 | Auto start | a movement detector must tell travel from GPS wander | require distance, speed AND straightness over a short window, ignore inaccurate fixes, back-date to the first qualifying fix, always offer "start now" and fall back when there is no GPS |
 
+
+## Incidents from the 0.32-0.35 batch (tags, sitting reminders, Wear OS)
+- **A "no sensor" e2e test must remove the sensor, not hope.** Headless Chromium may deliver one empty `devicemotion` reading when the machine is busy, which the app (rightly) counts as a sensor; the step passed locally and failed on CI. Block the event in an init script and run the step under CPU stress (`timeout 60 sh -c 'while :; do :; done'` x cores) before trusting it.
+- **A new library can bring an old transitive version that lint rejects.** `play-services-wearable` pulled an old `androidx.fragment`, and lint failed with `InvalidFragmentVersionForActivityResult` on every `registerForActivityResult`; declare a current `androidx.fragment` next to it.
+- **Axe on a scrollable table**: a `.tablewrap` that can scroll needs `tabindex="0"`, `role="region"` and a label (`scrollable-region-focusable`); it only showed up at the Hebrew width on CI.
+- **A static import can change evaluation order**: importing `syncNative.js` statically from a new module broke an unrelated e2e step; load it on demand (`import()`) from code that only needs it after an event.
+- **A comment inside a one-line `if (...) { ...; // note ... }` swallows the rest of the line** (again): put the note on its own line.
+- **Two Gradle application modules with one package**: a Wear OS module with the same `applicationId`, version and signing key as the phone app is what lets the Data Layer pair them; give it its own `namespace`, and keep lint non-fatal there until a real watch has been tried.
