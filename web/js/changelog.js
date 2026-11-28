@@ -1,5 +1,8 @@
 // "What is new", in the app's two languages: user-facing bullets only, newest first. docs/CHANGELOG.md is the developer copy (a unit test keeps the two in step).
 export const CHANGES = [
+  { v: '0.35.0',
+    en: ['StepUp for Wear OS watches: start a walk or a run from the watch, with pause, interim points and finish, even without the phone.', 'Workouts recorded on the watch reach the phone by themselves when it is near, and appear in the history.'],
+    he: ['StepUp לשעוני Wear OS: מתחילים הליכה או ריצה מהשעון, עם הפסקה, נקודות ביניים וסיום, גם בלי הטלפון.', 'אימונים שנרשמו בשעון מגיעים לטלפון מעצמם כשהוא קרוב, ומופיעים בהיסטוריה.'] },
   { v: '0.34.0',
     en: ['Sitting reminders: during the hours you choose, StepUp suggests getting up and walking when you have not moved for a while; you choose how long you may sit and the gap between reminders.', 'Every reminder has "Remind me in 15 / 30 / 60 min". On Android it works while the app is closed.'],
     he: ['תזכורות ישיבה: בשעות שתבחרו, StepUp מציעה לקום וללכת כשלא זזתם זמן מה; בוחרים כמה זמן מותר לשבת ומה המרווח בין תזכורות.', 'בכל תזכורת יש "תזכירו לי בעוד 15 / 30 / 60 דק׳". באנדרואיד זה עובד גם כשהאפליקציה סגורה.'] },

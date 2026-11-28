@@ -1,3 +1,4 @@
+import { WEAR_APK_URL } from '../update.js';
 import { h, setChildren } from '../util.js';
 import { icon } from '../icons.js';
 import { art } from '../art.js';
@@ -97,6 +98,7 @@ export function renderSettings(focusId) {
     field(t('setCountdown'), select('s-countdown', getPref('countdown', '0'), [['0', t('cdOff')], ['3', t('cdN', { n: 3 })], ['5', t('cdN', { n: 5 })]], (v) => setPref('countdown', v)), 's-countdown'),
     check('s-autostart', t('setAutoStart'), getPref('autoStart', '1') !== '0', (on) => setPref('autoStart', on ? '1' : '0')), h('p', { class: 'note' }, t('setAutoStartHint')),
     check('s-coolauto', t('setCoolAuto'), getPref('coolAuto', '1') !== '0', (on) => setPref('coolAuto', on ? '1' : '0')), h('p', { class: 'note' }, t('setCoolAutoHint')), h('a', { class: 'btn ghost', id: 's-tags', href: '#/tags' }, t('tagsManage')),
+    native.available ? h('p', { class: 'note' }, h('b', null, t('wearTitle')), ' ', t('wearHint')) : null, native.available ? h('a', { class: 'btn ghost', id: 's-wear', href: WEAR_APK_URL, rel: 'noopener' }, t('wearApk')) : null,
     check('s-tiles', t('setTiles'), flag('mapTiles'), (on) => setPref('mapTiles', on ? '1' : '0')), h('p', { class: 'note' }, t('setTilesHint')),
     check('s-voice', t('setVoice'), getPref('voice', '0') === '1', (on) => setPref('voice', on ? '1' : '0')), h('p', { class: 'note' }, t('setVoiceHint')),
     check('s-cue-vibrate', t('setCueVibrate'), getPref('cueVibrate', '1') !== '0', (on) => setPref('cueVibrate', on ? '1' : '0')),

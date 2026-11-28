@@ -27,7 +27,13 @@ export async function listWorkouts({ points = true } = {}) {
   return rows.map((r) => sanitizeWorkout(points ? r : { ...r, points: [] })).filter(Boolean).sort((a, b) => b.startedAt - a.startedAt);
 }
 export async function saveWorkout(w) {
-  const rec = sanitizeWorkout(summarize(w)); if (!rec) return null;
+  const rec = sanitizeWorkout(summarize(w)); return rec ? putRecord(rec) : null;
+}
+/** A finished record that comes from outside (the watch): validated, and never replacing a workout that is already saved. Returns the record, or null. */
+export async function saveRecord(raw) {
+  const rec = sanitizeWorkout(raw); if (!rec || await getWorkout(rec.startedAt)) return null; return putRecord(rec);
+}
+async function putRecord(rec) {
   mem = [rec, ...mem.filter((r) => r.startedAt !== rec.startedAt)].slice(0, MAX_WORKOUTS);
   const db = await open();
   if (db) try {

@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "StepUp"
 include(":app")
+include(":wear")

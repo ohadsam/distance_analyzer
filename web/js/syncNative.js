@@ -68,6 +68,7 @@ async function sync() {
   // home-screen widgets: the weekly effort, the steps goal and the quick-start activity
   const prof = profile(), series = stepSeries(rows, 14, now, prof.heightCm, native.stepsDays());
   native.setWidgetData(widgetSnapshot({ goalSteps: recommendedSteps(series, prof.age), status: weekStatus(rows, prof.age, now, getJson('barOv', null)), kind: getPref('recoKind', 'walk'), last: lastText(rows), next: nextText(now), week: { ...weekDays(rows, now, effortMinutes), labels: dayLabels(now), start: weekStart(now), desc: weekDesc(rows, now) } }, t));
+  native.setWearRecent(rows.slice(0, 8).map((w) => ({ s: w.startedAt, k: w.kind, d: Math.round(w.distanceM) }))); // the watch shows the phone's latest workouts
   // the sitting reminder while the app is closed: the settings, today's step goal and the texts (the web app owns the wording, so it follows the language)
   native.setSedentary({ ...sanitizeSmart(getJson('smart', {})), goal: recommendedSteps(series, prof.age), title: t('rem_move'), body: t('rem_idle_body'), href: '#/workout/walk', snoozeLabels: [15, 30, 60].map((n) => t('remSnoozeMin', { n })) });
 }

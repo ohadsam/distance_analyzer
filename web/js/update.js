@@ -1,6 +1,7 @@
 // Updates and sharing. The only network call here is the "Check for updates" button (one GET to GitHub's public release list, nothing is sent about the person).
 export const REPO = 'ohadsam/distance_analyzer';
 export const APK_URL = `https://github.com/${REPO}/releases/latest/download/stepup.apk`;
+export const WEAR_APK_URL = `https://github.com/${REPO}/releases/latest/download/stepup-wear.apk`;
 export const SITE_URL = 'https://ohadsam.github.io/distance_analyzer/';
 const RELEASE_API = `https://api.github.com/repos/${REPO}/releases/latest`;
 

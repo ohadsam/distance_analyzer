@@ -91,6 +91,13 @@
         <receiver android:name=".NotifyReceiver" android:exported="false"/>
         <receiver android:name=".StepReceiver" android:exported="false"/>
         <receiver android:name=".SedentaryReceiver" android:exported="false"/>
+        <!-- Workouts recorded on a Wear OS watch arrive through the Data Layer (Bluetooth, no internet, no account); the service must be exported for Play Services to bind to it. -->
+        <service android:name=".WearListener" android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED"/>
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/stepup/workout"/>
+            </intent-filter>
+        </service>
         <receiver android:name=".BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

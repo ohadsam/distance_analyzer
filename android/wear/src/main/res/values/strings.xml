@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">StepUp</string>
+    <string name="walk">Walk</string>
+    <string name="run">Run</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="mark">Interim point</string>
+    <string name="finish">Finish</string>
+    <string name="km">km</string>
+    <string name="per_km">/km</string>
+    <string name="looking_for_gps">Looking for GPS…</string>
+    <string name="waiting_to_sync">%d waiting for the phone</string>
+    <string name="all_synced">All saved on the phone</string>
+    <string name="recent">Recent</string>
+    <string name="none_yet">No workouts yet</string>
+    <string name="channel_name">Workout</string>
+    <string name="recording">Recording your workout</string>
+</resources>

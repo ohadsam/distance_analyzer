@@ -81,6 +81,9 @@ jobs:
           mkdir -p dist
           cp android/app/build/outputs/apk/release/app-release.apk dist/stepup.apk
           sha256sum dist/stepup.apk | tee dist/stepup.apk.sha256
+          # the Wear OS app (same version, same signing key); the release step publishes it next to the phone APK
+          cp android/wear/build/outputs/apk/release/wear-release.apk dist/stepup-wear.apk
+          sha256sum dist/stepup-wear.apk | tee dist/stepup-wear.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: stepup-apk
@@ -108,7 +111,7 @@ jobs:
           TAG="build-${GITHUB_RUN_NUMBER}"
           awk -v v="## $VERSION" '$0==v{f=1;next} /^## /{f=0} f' docs/CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "StepUp $VERSION" > notes.md
-          gh release create "$TAG" dist/stepup.apk dist/stepup.apk.sha256 \
+          gh release create "$TAG" dist/stepup.apk dist/stepup.apk.sha256 dist/stepup-wear.apk dist/stepup-wear.apk.sha256 \
             --title "v$VERSION (build ${GITHUB_RUN_NUMBER})" --notes-file notes.md --target "$GITHUB_SHA" --latest
           # keep the release list tidy: newest 10 stay
           gh release list --limit 100 --json tagName --jq '.[10:][].tagName' | while read -r old; do

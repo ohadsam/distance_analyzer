@@ -75,12 +75,14 @@ async function seedTracks(page, rows) {
 // Injected before the app loads: a stand-in for the Android bridge (window.StepUpNative) that records what the page asks and serves fixes/steps.
 function fakeAndroid(init) {
   const n = window.__n = { started: 0, stopped: 0, fixes: JSON.parse(sessionStorage.getItem('__fixes') || '[]') /* the native buffer survives a page reload */, steps: {}, notes: null, href: '', sampled: 0, reqNotif: 0, reqActivity: 0, ...init };
+  n.wear = init?.wear || []; // workouts waiting in the phone app's inbox, as received from a watch
   const perm = n.perm = { location: 'ask', notifications: 'ask', activity: 'ask', battery: 'ask', install: 'ask', ...(init?.perm || {}) }; n.permReq = []; n.updateStarted = []; // what the phone allows; what the page asked for
   const changed = () => queueMicrotask(() => dispatchEvent(new CustomEvent('stepup-native', { detail: { type: 'permissions-changed' } })));
   window.StepUpNative = { permissionState: () => JSON.stringify(perm), requestPermission(name) { n.permReq.push(name); if (perm[name] === 'ask') perm[name] = n.denyAll ? 'blocked' : 'granted'; changed(); }, openAppSettings() { n.settingsOpened = (n.settingsOpened || 0) + 1; },
     updateStart(url) { n.updateStarted.push(url); return n.updateRefuse ? false : true; }, updateRunning: () => false, appVersion: () => '9.9', keepAwake() {}, trackAvailable: () => true, trackStart() { n.started++; return true; }, trackStop() { n.stopped++; },
     trackDrain() { const f = JSON.stringify(n.fixes); n.fixes = []; return f; }, stepsAvailable: () => true, stepsSample() { n.sampled++; }, stepsKeepOn: () => n.keep !== false, stepsKeep(on) { n.keep = !!on; }, stepsDays: () => JSON.stringify(n.steps), 
     setSedentary(j) { n.sed = JSON.parse(j); },
+    wearIds: () => n.wear.map((x) => x.id).join(','), wearTake: (id) => (n.wear.find((x) => x.id === String(id)) || {}).json || '', wearDone(ids) { n.wearDone = ids; n.wear = []; }, setWearRecent(j) { n.wearRecent = JSON.parse(j); },
     setWidgetData(j) { n.widget = JSON.parse(j); }, share(x) { n.shared = x; return true; }, handsFree(on) { n.hands = on; }, saveGpx(t, name) { n.gpx = t; n.gpxName = name; queueMicrotask(() => dispatchEvent(new CustomEvent('stepup-native', { detail: { type: 'gpx-saved', ok: true } }))); return true; }, takePhoto() { queueMicrotask(() => dispatchEvent(new CustomEvent('stepup-native', { detail: { type: 'photo-taken', ok: true } }))); return true; },
     takenPhoto() { const c = document.createElement('canvas'); c.width = c.height = 64; c.getContext('2d').fillRect(0, 0, 64, 64); return c.toDataURL('image/jpeg'); }, shareImage(b) { n.sharedImage = b; return true; }, saveBackup(j, name) { n.backup = j; n.backupName = name; queueMicrotask(() => dispatchEvent(new CustomEvent('stepup-native', { detail: { type: 'backup-saved', ok: true } }))); return true; },
     pickBackup() { queueMicrotask(() => dispatchEvent(new CustomEvent('stepup-native', { detail: { type: 'backup-picked', ok: !!n.picked } }))); return true; }, takeBackup() { const p = n.picked || ''; n.picked = ''; return p; }, notificationsAllowed: () => false, requestNotifications() { n.reqNotif++; }, setNotifications(j) { n.notes = JSON.parse(j); }, takePendingHref() { const h = n.href; n.href = ''; return h; } };
@@ -666,6 +668,17 @@ await step('sitting reminders: the reminder offers "remind me in 15 / 30 / 60 mi
     await page.goto(base + '#/alerts'); await page.reload(); await page.waitForSelector('.snoozerow [data-snooze]'); assert.equal(await page.locator('.snoozerow [data-snooze]').count(), 3); assert.deepEqual(await axeViolations(page), [], `alerts axe ${lang}`);
     const before = Date.now(); await page.click('.snoozerow [data-snooze="30"]'); await page.waitForSelector('[data-snoozed="30"]'); assert.equal(await page.locator('.snoozerow').count(), 0, 'the buttons give way to the confirmation');
     const until = Number(await page.evaluate(() => localStorage.getItem('da.nudgeSnooze'))); assert.ok(until >= before + 29 * 60000 && until <= Date.now() + 31 * 60000, 'quiet for 30 minutes'); assert.deepEqual(errors, []);
+  }
+});
+await step('watch workouts: a workout recorded on a Wear OS watch is imported into the history once (validated, a note in the alerts), and the phone offers its latest workouts to the watch (en, he)', async () => {
+  for (const lang of ['en', 'he']) {
+    const start = Date.now() - 7200000, rec = JSON.stringify({ kind: 'run', startedAt: start, endedAt: start + 1800000, elapsedMs: 1800000, distanceM: 5200, movingMs: 1750000, splits: [{ km: 1, atMs: 340000 }], points: [[32, 34.8, start], [32.002, 34.8, start + 60000], [32.004, 34.8, start + 120000]], marks: [{ n: 1, lat: 32.002, lon: 34.8, t: start + 60000, distM: 220, movingMs: 60000, elapsedMs: 60000, paceSec: 270, kcal: 9 }] });
+    const { page, errors } = await newPage({ lang, native: { wear: [{ id: String(start), json: rec }, { id: '5', json: 'garbage' }] } });
+    await page.goto(base); await page.waitForFunction(() => window.__n.wearDone, null, { timeout: 10000 }); assert.deepEqual((await page.evaluate(() => __n.wearDone)).split(',').sort(), ['5', String(start)].sort(), 'both are handed back: the inbox is cleared');
+    await page.goto(base + '#/history'); await page.waitForSelector('.item'); assert.equal(await page.locator('.item').count(), 1, 'one workout: the garbage was dropped'); await page.click('.item'); await page.waitForSelector('#marks-table'); assert.equal(await page.locator('#marks-table tbody tr').count(), 1, 'its interim point came along');
+    await page.goto(base + '#/alerts'); await page.waitForSelector('[data-alert]'); assert.match(await page.textContent('[data-alert]'), lang === 'en' ? /Workouts from your watch/ : /אימונים מהשעון/); assert.deepEqual(await axeViolations(page), [], `alerts axe ${lang}`);
+    await page.waitForFunction(() => window.__n.wearRecent?.length >= 1, null, { timeout: 10000 }); assert.equal((await page.evaluate(() => __n.wearRecent))[0].s, start, 'the watch gets the latest workouts');
+    await page.goto(base + '#/settings'); await page.evaluate(() => document.querySelectorAll('details.sec').forEach((d) => { d.open = true; })); await page.waitForSelector('#s-wear'); assert.match(await page.getAttribute('#s-wear', 'href'), /stepup-wear\.apk$/); assert.deepEqual(errors, []);
   }
 });
 await step('interactive map: wheel and pinch zoom, drag, find an address, measure, a distance marker every km (map screen and the full-screen map), tiles only with the opt-in', async () => {

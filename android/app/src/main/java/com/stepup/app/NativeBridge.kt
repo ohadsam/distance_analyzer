@@ -80,6 +80,11 @@ class NativeBridge(private val activity: MainActivity) {
     // ---- notifications that fire while the app is closed ----
     @JavascriptInterface fun setSedentary(json: String) { if (BridgeLimits.within(json, 4_000)) SedentaryStore.configure(ctx, json) }
     @JavascriptInterface fun setNotifications(json: String) { if (BridgeLimits.within(json, 60_000)) NotifyStore.replace(ctx, json) }
+    // ---- workouts recorded on a Wear OS watch ----
+    @JavascriptInterface fun wearIds(): String = WearInbox.ids(ctx).joinToString(",")
+    @JavascriptInterface fun wearTake(id: String): String { val n = id.toLongOrNull() ?: return ""; return WearInbox.read(ctx, n) }
+    @JavascriptInterface fun wearDone(ids: String) { for (n in WearMath.ids(ids)) WearInbox.done(ctx, n) }
+    @JavascriptInterface fun setWearRecent(json: String) { if (BridgeLimits.within(json, 4_000)) WearInbox.publishRecent(ctx, json) }
     // ---- permissions, asked from the page's Settings screen and start-up sheet ----
     @JavascriptInterface fun permissionState(): String = activity.permissionState()
     @JavascriptInterface fun requestPermission(name: String) { if (PermMath.known(name)) activity.requestPermission(name) }

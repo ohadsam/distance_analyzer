@@ -27,6 +27,11 @@ export const native = {
   setWidgetData: (o) => call('setWidgetData', JSON.stringify(o)),
   setNotifications: (list) => call('setNotifications', JSON.stringify(list)),
   setSedentary: (o) => call('setSedentary', JSON.stringify(o)),
+  /** Workouts recorded on a Wear OS watch and received by the phone app: the waiting ids, one record's JSON, and "imported" (clears them). */
+  wearIds: () => String(call('wearIds') || '').split(',').filter(Boolean),
+  wearTake: (id) => String(call('wearTake', String(id)) || ''),
+  wearDone: (ids) => call('wearDone', ids.join(',')),
+  setWearRecent: (list) => call('setWearRecent', JSON.stringify(list)),
   /** The "#/route" a tapped notification asked for (once), or ''. */
   takePendingHref: () => { const h = call('takePendingHref'); return typeof h === 'string' && /^#\/[\w/-]{0,60}$/.test(h) ? h : ''; },
   /** Backup files through Android's own file dialogs. Each resolves with { ok } when the dialog closes; takeBackup then returns the chosen file's text once. */

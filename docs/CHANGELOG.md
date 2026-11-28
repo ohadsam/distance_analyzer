@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.35.0
+- **Wear OS app** (new Gradle module `android/wear`, published as `stepup-wear.apk` next to `stepup.apk`, same package name, version and signing key). On the watch: start a **walk or a run**, see distance / time / pace, **pause / resume**, an **interim finish point** and **finish**; the GPS of the watch records the workout in a foreground service, **without the phone**. Everything is kept on the watch (a snapshot every 10 s; a workout whose app was killed is finished where it stopped) until the phone acknowledges it. Plain Android views, no Compose; the strings are Hebrew and English.
+- **Automatic hand-over**: a finished workout is put in the Wearable Data Layer (a compressed JSON asset), which delivers it whenever the phone is reachable; the phone app (`WearListener`) stores it in the app-private `WearInbox` and acknowledges it, the watch then forgets it. The web app imports it (`wearImport.js`: validated like a restored record, never replacing a workout with the same start time, a note in the alerts inbox) while it is open and shortly after it starts, so the workout appears in the history with its map, splits and interim points. The phone also publishes its latest workouts so the watch can list them.
+- **Dependency**: `com.google.android.gms:play-services-wearable` (client library only; Bluetooth between the two devices, no internet, no account) in both modules. Settings (Android app) explains the watch app and links to its download.
+- **Not verified here**: the Kotlin is compiled, unit-tested and linted only by CI; the watch app, the GPS on the watch, the Data Layer and the pairing need a real Wear OS watch (side-loading with `adb install`, see `docs/USER_GUIDE.md`).
+- Tests: `WatchMathTest.kt` (watch maths and the record), `WearMathTest.kt` (phone rules), `wear-import.test.js` (import rules).
+
 ## 0.34.0
 - **Sitting reminders** (the former "smart nudges", reworded and made configurable): inside the hours you choose (local clock), after the sitting time you choose without movement, StepUp suggests a short walk or a movement break; the **gap between reminders** is now a setting next to the daily cap. Quiet at night, during a workout and once the day's steps goal is met.
 - **"Remind me in 15 / 30 / 60 min"** on every sitting reminder (in-app card, and as buttons of the Android notification): quiet until the chosen time, then the reminder comes again (the daily cap and spacing do not apply to a snoozed reminder; on Android it is skipped if you moved in between).

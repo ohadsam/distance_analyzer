@@ -13,6 +13,7 @@ import { weeklySummary } from './challenge.js';
 import { active, getPref, setPref } from './store.js';
 import { onlineOn, fetchForecast } from './weatherApi.js';
 import { routineProfile, recommend } from './reco.js';
+import { importWear } from './wearImport.js';
 
 const TICK = 30000;
 let last = Date.now(), timer = 0;
@@ -74,6 +75,6 @@ async function recoPart(now) {
 /** Checks every 30 s while the app is in front. Hidden: no work at all (Android delivers notifications itself while the app is closed); on return one check catches up on what was missed. */
 export function startReminderLoop() {
   if (timer) return;
-  const run = () => { if (!document.hidden) checkReminders().catch(() => { /* a failed check must never break the app */ }); };
-  timer = setInterval(run, TICK); document.addEventListener('visibilitychange', run);
+  const run = () => { if (!document.hidden) { checkReminders().catch(() => { /* a failed check must never break the app */ }); importWear().catch(() => { /* the watch's workouts stay in the inbox until the next try */ }); } };
+  timer = setInterval(run, TICK); document.addEventListener('visibilitychange', run); setTimeout(() => importWear().catch(() => {}), 1500); // the watch's workouts that arrived while the app was closed
 }

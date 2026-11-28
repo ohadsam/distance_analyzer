@@ -66,6 +66,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.webkit)
+    implementation(libs.play.wearable) // the Data Layer: receives the workouts recorded on a Wear OS watch (nothing else of Play Services is used)
     testImplementation(libs.junit)
     testImplementation("org.json:json:20240303") // the Android stub of org.json throws in JVM unit tests: NotifyMath and WidgetMath parse JSON
 }

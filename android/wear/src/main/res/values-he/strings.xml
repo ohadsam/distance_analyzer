@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">StepUp</string>
+    <string name="walk">הליכה</string>
+    <string name="run">ריצה</string>
+    <string name="pause">הפסקה</string>
+    <string name="resume">המשך</string>
+    <string name="mark">נקודת ביניים</string>
+    <string name="finish">סיום</string>
+    <string name="km">ק״מ</string>
+    <string name="per_km">/ק״מ</string>
+    <string name="looking_for_gps">מחפש GPS…</string>
+    <string name="waiting_to_sync">%d ממתינים לטלפון</string>
+    <string name="all_synced">הכול נשמר בטלפון</string>
+    <string name="recent">אחרונים</string>
+    <string name="none_yet">עוד אין אימונים</string>
+    <string name="channel_name">אימון</string>
+    <string name="recording">מקליט את האימון</string>
+</resources>
