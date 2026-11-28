@@ -13,7 +13,8 @@ import { onlineOn, getLoc, setLoc, locate, fetchForecast, cachedForecast } from 
 import { routineProfile, recommend, generalRecs } from '../reco.js';
 import { weekStatus } from '../effort.js';
 import { stepSeries, recommendedSteps } from '../steps.js';
-import { streak, dayStart, DAY } from '../stats.js';
+import { streak, dayStart, DAY, filterWorkouts } from '../stats.js';
+import { activeTags, setActiveTags, tagFilter, loadTags } from './tags.js';
 import { barChart } from '../charts.js';
 import { native } from '../native.js';
 import { listRoutes } from '../store.js';
@@ -31,7 +32,8 @@ const because = (i) => (i.type === 'avoid' ? i.bad : i.reasons).map((k) => t(i.t
 /** Everything the screen needs. `pre` = the dashboard's already loaded context (rows, profile, steps, status): no second read. */
 function build(rows, prof, now, series, status) {
   const kind = getPref('recoKind', 'walk') === 'run' ? 'run' : 'walk', d = new Date(now), last = Math.max(0, ...rows.map((w) => w.startedAt));
-  return { rows, prof, kind, now, routine: routineProfile(rows, now, kind), general: generalRecs({ weekStatus: status, steps: { today: series[series.length - 1].quality, goal: recommendedSteps(series, prof.age) }, streak: streak(rows, now), daysSinceLast: last ? Math.floor((dayStart(now) - dayStart(last)) / DAY) : 0, hour: d.getHours(), weekday: d.getDay() }) };
+  const tagIds = activeTags().filter((id) => id === '_none' || loadTags().some((x) => x.id === id)), mine = tagIds.length ? filterWorkouts(rows, { tags: tagIds }) : rows; // the habits and the route suggestions follow the chosen tags; effort, steps and the streak always count everything
+  return { rows: mine, tagIds, prof, kind, now, routine: routineProfile(mine, now, kind), general: generalRecs({ weekStatus: status, steps: { today: series[series.length - 1].quality, goal: recommendedSteps(series, prof.age) }, streak: streak(rows, now), daysSinceLast: last ? Math.floor((dayStart(now) - dayStart(last)) / DAY) : 0, hour: d.getHours(), weekday: d.getDay() }) };
 }
 async function context(now = Date.now()) {
   const rows = await listWorkouts({ points: false }), prof = profile();
@@ -57,6 +59,8 @@ export async function mountReco(box, area = 'all', { redraw } = {}) {
   const day = Number(box.dataset.day || 0) ? 1 : 0, parts = [];
   const kindSel = h('select', { id: 'reco-kind', 'aria-label': t('recoKind'), onchange: (e) => { setPref('recoKind', e.target.value); redraw?.(); } }, [['walk', t('walk')], ['run', t('run')]].map(([v, l]) => h('option', { value: v, selected: v === c.kind }, l)));
   parts.push(h('div', { class: 'field' }, h('label', { for: 'reco-kind' }, t('recoKind')), kindSel));
+  const tagRow = tagFilter(activeTags(), (ids) => { setActiveTags(ids); redraw?.(); });
+  if (tagRow) parts.push(h('div', { class: 'recotags', id: 'reco-tags' }, h('p', { class: 'note' }, t('recoTagsHint')), tagRow, c.tagIds.length ? h('p', { class: 'note', id: 'reco-by-tags' }, t('recoByTags', { tags: c.tagIds.map((id) => (id === '_none' ? t('tagsUntagged') : loadTags().find((x) => x.id === id)?.name)).filter(Boolean).join(', ') })) : null));
   if (area === 'all' || area === 'weather') parts.push(...await weatherPart(c, day, box, redraw));
   if (area === 'all' || area === 'routes') { const sug = suggest(await listRoutes(), c.rows).slice(0, 3); if (sug.length || area === 'routes') parts.push(h('div', { class: 'rlist' }, h('h2', null, t('routeRecTitle')), sug.length ? sug.map(suggestionCard) : h('p', { class: 'note' }, t('routeRecNone')))); }
   if (area !== 'weather' && area !== 'routes') { const g = c.general.filter((r) => area === 'all' || r.area === area || (area === 'effort' && r.area === 'steps')); if (area !== 'all' || g.length) parts.push(h('div', { class: 'rlist' }, g.length ? g.map(generalCard) : (area === 'all' ? [] : [h('p', { class: 'note' }, t('recoNone'))]))); }

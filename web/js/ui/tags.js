@@ -2,9 +2,9 @@
 // What it must not touch: the workouts themselves (the caller saves the chosen ids with the workout) and the stats maths (tags.js).
 import { h, setChildren } from '../util.js';
 import { t } from '../i18n.js';
-import { getJson, setJson, listWorkouts, getNum } from '../store.js';
-import { sanitizeTags, addTag, renameTag, removeTag, tagStats, NONE, NAME_MAX } from '../tags.js';
-import { fmtKm, fmtPaceUnit } from '../format.js';
+import { getJson, setJson, listWorkouts, getNum, updateWorkout } from '../store.js';
+import { sanitizeTags, addTag, renameTag, removeTag, tagStats, suggestTag, NONE, NAME_MAX } from '../tags.js';
+import { fmtKm, fmtPaceUnit, fmtPace } from '../format.js';
 
 export const loadTags = () => sanitizeTags(getJson('tagList', []));
 export const saveTags = (list) => setJson('tagList', list);
@@ -63,4 +63,32 @@ export function renderTags() {
   setChildren(box, h('h1', null, t('tagsTitle')), h('p', { class: 'note' }, t('tagsHint')), h('div', { class: 'tagadd' }, newInput, h('button', { type: 'button', class: 'btn', id: 'tags-add', onclick: add }, t('tagsAdd'))), msg, list);
   draw(); listWorkouts({ points: false }).then((rows) => { if (box.alive === false) return; counts = {}; for (const r of rows) for (const id of r.tags || []) counts[id] = (counts[id] || 0) + 1; draw(); });
   box.cleanup = () => { box.alive = false; }; return box;
+}
+
+/** The tags the person looks at now (the dashboard's tag filter, shared with Recommendations): [] = everything. */
+export const activeTags = () => { const f = getJson('dashF', {}); return Array.isArray(f.tags) ? f.tags.filter((x) => typeof x === 'string' && /^(t[a-z0-9]{2,10}|_none)$/.test(x)).slice(0, 30) : []; };
+export const setActiveTags = (ids) => setJson('dashF', { ...getJson('dashF', {}), tags: ids });
+
+const SKIP_MAX = 200;
+/**
+ * A card for a saved workout: "this looks like your <tag> workouts - tag it?" or "this was different from your usual - a different kind of workout?".
+ * `rec` is the saved record, `past` the other workouts; `onTagged(ids)` gets the new tag ids after "Tag it". Null when there is nothing to suggest (or it was dismissed).
+ */
+export function tagSuggestCard(rec, past, onTagged, focusId) {
+  const skipped = getJson('tagSkip', []); if (!Array.isArray(skipped) || skipped.includes(rec.startedAt)) return null;
+  const tags = loadTags(), s = suggestTag(rec, past, tags); if (!s) return null;
+  const kind = t(rec.kind === 'run' ? 'tagKindRun' : 'tagKindWalk'), card = h('div', { class: 'card tagsuggest', id: 'tag-suggest', role: 'status', 'data-type': s.type });
+  const dismiss = () => { setJson('tagSkip', [...skipped, rec.startedAt].slice(-SKIP_MAX)); card.remove(); };
+  if (s.type === 'fits') {
+    const ids = [...(rec.tags || []), s.tag.id];
+    setChildren(card, h('p', null, t('tagFits', { kind, name: s.tag.name })), h('div', { class: 'controls' },
+      h('button', { type: 'button', class: 'btn', id: 'tag-fit-yes', onclick: async () => { const r = await updateWorkout(rec.startedAt, { tags: ids }); card.remove(); onTagged(r?.tags || ids); } }, t('tagFitsYes', { name: s.tag.name })),
+      h('button', { type: 'button', class: 'btn ghost', id: 'tag-not-now', onclick: dismiss }, t('tagNotNow'))));
+  } else {
+    const why = [s.byPace ? t(s.faster ? 'tagWhyFaster' : 'tagWhySlower', { pace: fmtPace(s.pace), usual: fmtPace(s.usualPace) }) : '', s.byDist ? t(s.longer ? 'tagWhyLonger' : 'tagWhyShorter') : ''].filter(Boolean).join(', ');
+    setChildren(card, h('p', null, t('tagDiffers', { kind, why })), h('div', { class: 'controls' },
+      h('button', { type: 'button', class: 'btn', id: 'tag-diff-yes', onclick: () => { card.remove(); document.getElementById(focusId)?.focus(); } }, t('tagChoose')),
+      h('button', { type: 'button', class: 'btn ghost', id: 'tag-not-now', onclick: dismiss }, t('tagNotNow'))));
+  }
+  return card;
 }

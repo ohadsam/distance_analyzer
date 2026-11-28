@@ -34,7 +34,7 @@ function fakeFootsteps(gap) {
 async function seed(page, rows) {
   await page.evaluate(async (list) => {
     const S = await import('./js/store.js');
-    for (const r of list) { const start = Date.now() - r.daysAgo * 86400000 - 3600000 * 2; await S.saveWorkout({ kind: r.kind || 'run', startedAt: start, endedAt: start + r.min * 61000, pausedMs: 0, pausedAt: 0, distanceM: r.km * 1000, movingMs: r.min * 60000, splits: [], points: [] }); if (r.weather) await S.updateWorkout(start, { weather: r.weather }); }
+    for (const r of list) { const start = Date.now() - r.daysAgo * 86400000 - 3600000 * 2; await S.saveWorkout({ kind: r.kind || 'run', startedAt: start, endedAt: start + r.min * 61000, pausedMs: 0, pausedAt: 0, distanceM: r.km * 1000, movingMs: r.min * 60000, splits: [], points: [], ...(r.tags ? { tags: r.tags } : {}) }); if (r.weather) await S.updateWorkout(start, { weather: r.weather }); }
   }, rows);
 }
 const weeks = (n, per = 3) => Array.from({ length: n * per }, (_, i) => ({ daysAgo: 8 + Math.floor(i / per) * 7 + (i % per) * 2, km: 5, min: 30 }));
@@ -640,6 +640,19 @@ await step('interim finish point (the mark button, upgraded), tags (create, choo
     await page.click('#hist-tags [data-tag]:last-child'); await page.click('.item'); await page.waitForSelector('#detail-cool'); assert.ok(/\d\.\d\d/.test(await page.textContent('#detail-cool')), 'the cool-down walk is saved with the run'); assert.deepEqual(await axeViolations(page), [], `detail axe ${lang}`);
     await page.evaluate(() => localStorage.setItem('da.dash', JSON.stringify({ order: [], hidden: [] }))); await page.goto(base + '#/'); await page.reload(); await page.waitForSelector('#tag-compare'); assert.ok(await page.locator('#tag-compare thead th').count() >= 1, 'the tag compare table is on the dashboard'); assert.deepEqual(await axeViolations(page), [], `dashboard compare axe ${lang}`);
     if (lang === 'en') await shot(page, 'tags-compare-en'); assert.deepEqual(errors, []);
+  }
+});
+await step('tag suggestions: a workout like a tag is offered that tag (one tap), an unusual one is offered a different kind of workout, Recommendations follow the chosen tags (en, he)', async () => {
+  for (const lang of ['en', 'he']) {
+    const { page, errors } = await newPage({ lang }); await page.goto(base);
+    await page.evaluate(() => localStorage.setItem('da.tagList', JSON.stringify([{ id: 'tfr', name: 'With a friend' }, { id: 'tal', name: 'Alone' }])));
+    await seed(page, [...[1, 2, 3, 4].map((i) => ({ daysAgo: 10 + i * 2, km: 5, min: 25 + (i % 2), tags: ['tfr'] })), ...[1, 2, 3, 4, 5, 6].map((i) => ({ daysAgo: 12 + i * 2, km: 8, min: 52 + (i % 3), tags: ['tal'] })), { daysAgo: 1, km: 5.1, min: 25.5 }, { daysAgo: 2, km: 5, min: 45 }]);
+    await page.goto(base + '#/history'); await page.waitForSelector('.item'); await page.click('.item >> nth=0'); await page.waitForSelector('#tag-suggest[data-type="fits"]'); assert.deepEqual(await axeViolations(page), [], `suggestion axe ${lang}`);
+    await page.click('#tag-fit-yes'); await page.waitForSelector('#detail-tags [data-tag="tfr"][aria-pressed="true"]'); assert.equal(await page.locator('#tag-suggest').count(), 0, 'the card goes after the tag is added');
+    await page.goto(base + '#/history'); await page.waitForSelector('.item'); await page.click('.item >> nth=1'); await page.waitForSelector('#tag-suggest[data-type="differs"]'); assert.ok(/\d:\d\d/.test(await page.textContent('#tag-suggest')), 'it says how it differs');
+    await page.click('#tag-not-now'); await page.reload(); await page.waitForSelector('#detail-tags'); assert.equal(await page.locator('#tag-suggest').count(), 0, 'a dismissed suggestion does not come back');
+    await page.evaluate(() => localStorage.setItem('da.dashF', JSON.stringify({ tags: ['tfr'] }))); await page.goto(base + '#/reco'); await page.waitForSelector('#reco-tags'); await page.waitForSelector('#reco-by-tags'); assert.match(await page.textContent('#reco-by-tags'), /With a friend/); assert.deepEqual(await axeViolations(page), [], `reco tags axe ${lang}`);
+    await page.click('#reco-tags [data-tag="tfr"]'); await page.waitForFunction(() => !document.getElementById('reco-by-tags')); assert.deepEqual(errors, []);
   }
 });
 await step('interactive map: wheel and pinch zoom, drag, find an address, measure, a distance marker every km (map screen and the full-screen map), tiles only with the opt-in', async () => {

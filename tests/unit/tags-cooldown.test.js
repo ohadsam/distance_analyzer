@@ -43,3 +43,22 @@ test('cool-down walk: counts the distance, ignores the idle tail, ends after a l
   assert.equal(sanitizeCooldown({ distM: 5, movingMs: 1, elapsedMs: 1, kcal: 1 }), null); assert.deepEqual(sanitizeCooldown({ distM: 100, movingMs: 1e12, elapsedMs: -5, kcal: 9 }), { distM: 100, movingMs: 1e8, elapsedMs: 0, kcal: 9 });
   const rec = sanitizeWorkout({ kind: 'run', startedAt: 1.7e12, endedAt: 1.7e12 + 1, cooldown: { distM: 300, movingMs: 200000, elapsedMs: 210000, kcal: 15 } }); assert.equal(rec.cooldown.distM, 300);
 });
+
+import { profileOf, fittingTag, differsFromUsual, suggestTag } from '../../web/js/tags.js';
+const run = (i, km, min, tags) => ({ startedAt: 1.7e12 + i * 86400000, kind: 'run', distanceM: km * 1000, movingMs: min * 60000, ...(tags ? { tags } : {}) });
+const TAGS = [{ id: 'tfr', name: 'With a friend' }, { id: 'tal', name: 'Alone' }];
+test('tag suggestions: a workout that looks like a tag is offered that tag; an unusual one is offered a different kind of workout; ordinary and tiny ones nothing', () => {
+  const past = [...[0, 1, 2, 3].map((i) => run(i, 5 + (i % 2) * 0.3, 25 + (i % 2), ['tfr'])), ...[4, 5, 6, 7, 8, 9].map((i) => run(i, 8 + (i % 3) * 0.2, 52 + (i % 3), ['tal']))];
+  assert.equal(profileOf([]).n, 0); assert.ok(Math.abs(profileOf(past.slice(0, 4)).pace - 300) < 12);
+  assert.equal(suggestTag(run(20, 5.1, 25.5), past, TAGS).tag.id, 'tfr', 'a 5 km run at a friend pace fits "With a friend"');
+  assert.equal(suggestTag(run(21, 8.2, 53), past, TAGS).tag.id, 'tal', 'an 8 km run at the usual alone pace fits "Alone"');
+  assert.equal(suggestTag(run(22, 5, 25.5, ['tfr']), past, TAGS), null, 'already tagged and ordinary for that tag: nothing');
+  const odd = suggestTag(run(23, 5, 40, ['tfr']), past, TAGS); assert.equal(odd.type, 'differs'); assert.equal(odd.faster, false); assert.ok(odd.byPace);
+  assert.equal(suggestTag(run(24, 5, 20, ['tfr']), past, TAGS).faster, true, 'much faster than the usual for its tag');
+  assert.equal(suggestTag(run(25, 0.6, 3), past, TAGS), null, 'under 1 km: no pace to judge');
+  assert.equal(suggestTag(run(26, 5, 25), past.slice(0, 2), TAGS), null, 'too little history: nothing');
+  assert.equal(fittingTag(run(27, 5, 25), past, [{ id: 'tzz', name: 'x' }]), null, 'a tag without workouts');
+  const base = [0, 1, 2, 3, 4, 5].map((i) => run(i, 5, 31 + (i % 2)));          // six untagged runs at about 6:20 /km
+  assert.equal(differsFromUsual(run(40, 5, 31.5), base), null); assert.equal(differsFromUsual(run(41, 5, 24), base).faster, true); assert.equal(differsFromUsual(run(42, 14, 88), base).longer, true);
+  assert.equal(differsFromUsual({ ...run(43, 5, 31.5), kind: 'walk' }, base), null, 'other kinds are not compared');
+});

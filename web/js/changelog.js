@@ -1,5 +1,8 @@
 // "What is new", in the app's two languages: user-facing bullets only, newest first. docs/CHANGELOG.md is the developer copy (a unit test keeps the two in step).
 export const CHANGES = [
+  { v: '0.33.0',
+    en: ['Recommendations (best times, usual hours, routes) and the dashboard can be based on the tags you choose, for example only your runs with a friend.', 'After a workout the app offers to tag it when it looks like one of your tags, or asks whether it was a different kind of workout when it was very different from your usual.'],
+    he: ['ההמלצות (שעות מומלצות, שעות רגילות והצעות מסלולים) ולוח הבקרה יכולים להתבסס על התגיות שבחרתם, למשל רק ריצות עם חבר.', 'אחרי אימון האפליקציה מציעה לתייג אותו כשהוא דומה לאחת התגיות, או שואלת אם זה סוג אימון אחר כשהוא שונה מאוד מהרגיל.'] },
   { v: '0.32.0',
     en: ['Interim finish point: one tap saves distance, time, pace and energy so far, and measuring goes on by itself.', 'Tags for workouts (alone, with a friend, a group...): choose them, filter History and the dashboard by tag, and compare tags side by side.', 'The cool-down walk after a run is measured by itself, until you stop for a few minutes or tap "Cool-down walk finished"; its distance and energy appear in the summary.'],
     he: ['נקודת סיום ביניים: לחיצה אחת שומרת מרחק, זמן, קצב ואנרגיה עד כה, והמדידה ממשיכה מעצמה.', 'תגיות לאימונים (לבד, עם חבר, קבוצה...): בוחרים, מסננים את ההיסטוריה ולוח הבקרה לפי תגית ומשווים בין תגיות.', 'הליכת השחרור אחרי ריצה נמדדת מעצמה, עד שעוצרים לכמה דקות או לוחצים "הליכת השחרור הסתיימה"; המרחק והאנרגיה שלה מופיעים בסיכום.'] },

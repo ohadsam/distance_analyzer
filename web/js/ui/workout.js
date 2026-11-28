@@ -32,7 +32,7 @@ import { marksTable } from './marks.js';
 import { createNav, turnsOf, cueOf, newSaid } from '../nav.js';
 import { coolDownMinutes } from '../exercises.js';
 import { newCool, coolFix, coolOver, coolResult } from '../cooldown.js';
-import { tagPicker, loadTags } from './tags.js';
+import { tagPicker, loadTags, tagSuggestCard } from './tags.js';
 import { turnIcon, distText, turnText } from './directions.js';
 
 const HOLD_MS = 900, MIN_SAVE_M = 10; // a workout shorter than this is not worth a history entry
@@ -207,7 +207,7 @@ export function renderWorkout(kind, go, routeId) {
   let before = 'paused';
   function askFinish() { before = phase; if (phase === 'running') { drainNative(); pause(w, Date.now()); rhythm.setRunning(false); trackOff(); } phase = 'confirm'; paint(); }
   function keepGoing() { if (before === 'running') { native.trackDrain(); resume(w, Date.now()); phase = 'running'; rhythm.setRunning(true); trackOn(); } else phase = 'paused'; paint(); }
-  let saved = null, routeEl = null, planEl = null, recordEl = null;
+  let saved = null, routeEl = null, planEl = null, recordEl = null, tagBox = null;
   async function end(save) {
     const keep = save && w && w.distanceM >= MIN_SAVE_M;
     if (w) { finish(w, Date.now()); if (keep) saved = await saveWorkout(w); }
@@ -236,6 +236,11 @@ export function renderWorkout(kind, go, routeId) {
   async function afterSave() {
     if (!saved) return;
     try { const f = onlineOn() ? cachedForecast(Date.now(), 12 * 3600000) : null, wx = f && weatherAt(f, saved.startedAt); if (wx && !saved.weather) saved = (await updateWorkout(saved.startedAt, { weather: wx })) || saved; } catch { /* the weather is a bonus */ }
+    try { // the tags of this workout, and a suggestion when it looks like one of them or different from the usual
+      const host = h('div', null), draw = () => setChildren(host, tagPicker(saved.tags || [], async (ids) => { saved = (await updateWorkout(saved.startedAt, { tags: ids })) || saved; }, { id: 'sum-tags' }));
+      const past = (await listWorkouts({ points: false })).filter((r) => r.startedAt !== saved.startedAt), hint = tagSuggestCard(saved, past, (ids) => { saved = { ...saved, tags: ids }; draw(); }, 'sum-tags-new'); draw();
+      tagBox = h('div', { class: 'card' }, h('h2', null, t('tagsOf')), hint, host);
+    } catch { tagBox = null; /* tags are a bonus, never a blocker */ }
     routeEl = summaryBox(saved, routeId || '');
     try { const rs = brokenRecords(await listWorkouts({ points: false }), saved); if (rs.length) recordEl = celebrationCard(rs, saved); } catch { /* a celebration is a bonus, never a blocker */ }
     const ps = matchAfterWorkout(saved); if (ps) planEl = h('p', { class: 'good', 'data-plan-done': ps.id }, `${t('planSessionDone')}: ${sessionTitle(ps)}`);
@@ -299,7 +304,7 @@ export function renderWorkout(kind, go, routeId) {
     const row = (k, v) => h('div', { class: 'row' }, h('span', null, k), h('b', null, v));
     return h('div', { class: 'summary' }, pose('cheer', 120), h('h2', null, t('summary')), trackPicture(w.points, 300, 180, { marks: w.marks, title: t('summary') }), marksTable(w.marks),
       h('div', { class: 'rows' }, row(t('distance'), fmtKm(w.distanceM)), row(t('time'), fmtClock(mins)), row(t('movingTime'), fmtClock(w.movingMs)), row(t('avgPace'), fmtPaceUnit(avgPaceSec(w))), row(t('kcal'), `${kcal(w, getNum('weight', 70, 30, 250))} ${t('kcalUnit')}`)),
-      coolLive, coolCard(w), saved ? h('div', { class: 'card' }, h('h2', null, t('tagsOf')), tagPicker(saved.tags || [], async (ids) => { saved = (await updateWorkout(saved.startedAt, { tags: ids })) || saved; }, { id: 'sum-tags' })) : null, workoutShareBox(w), recordEl, planEl, routeEl, headsUp ? h('div', null, h('h2', null, t('headsUp')), alertCard(headsUp)) : null,
+      coolLive, coolCard(w), tagBox, workoutShareBox(w), recordEl, planEl, routeEl, headsUp ? h('div', null, h('h2', null, t('headsUp')), alertCard(headsUp)) : null,
       h('a', { class: 'btn', href: '#/' }, t('done')));
   }
 

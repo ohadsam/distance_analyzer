@@ -12,7 +12,7 @@ import { recordFlags } from '../records.js';
 import { paceSec } from '../stats.js';
 import { avgPaceSec, kcal } from '../workout.js';
 import { hasAnyTag } from '../tags.js';
-import { tagFilter, tagPicker } from './tags.js';
+import { tagFilter, tagPicker, tagSuggestCard } from './tags.js';
 
 import { summaryBox } from './routes.js';
 import { getNum } from '../store.js';
@@ -49,7 +49,7 @@ export function renderDetail(id) {
     setChildren(box, h('h1', null, `${t(r.kind)} · ${fmtDate(r.startedAt, getLang())}`), trackPicture(r.points, 300, 180, { marks: r.marks || [], title: t(r.kind) }), marksTable(r.marks),
       h('div', { class: 'rows' }, row(t('distance'), fmtKm(r.distanceM)), row(t('time'), fmtClock(r.elapsedMs || r.movingMs)), row(t('movingTime'), fmtClock(r.movingMs)), row(t('avgPace'), fmtPaceUnit(avgPaceSec(w))), row(t('kcal'), `${kcal(w, getNum('weight', 70, 30, 250))} ${t('kcalUnit')}`)),
       r.cooldown ? h('div', { class: 'rows', id: 'detail-cool' }, row(t('coolTaken'), t('coolLine', { km: (r.cooldown.distM / 1000).toFixed(2), min: Math.max(1, Math.round(r.cooldown.elapsedMs / 60000)), kcal: r.cooldown.kcal }))) : null,
-      h('div', { class: 'card' }, h('h2', null, t('tagsOf')), tagPicker(r.tags || [], async (ids) => { await updateWorkout(r.startedAt, { tags: ids }); }, { id: 'detail-tags' })),
+      (() => { const host = h('div', null), draw = (ids) => setChildren(host, tagPicker(ids, async (x) => { await updateWorkout(r.startedAt, { tags: x }); }, { id: 'detail-tags' })); draw(r.tags || []); return h('div', { class: 'card' }, h('h2', null, t('tagsOf')), tagSuggestCard(r, rows.filter((x) => x.startedAt !== r.startedAt), (ids) => { r.tags = ids; draw(ids); }, 'detail-tags-new'), host); })(),
       workoutShareBox(r), r.points.length >= 5 ? summaryBox(r) : null,
       weatherForm(r),
       r.splits.length ? h('h2', null, t('splits')) : null,
