@@ -43,7 +43,7 @@ export function tagCompare(rows, chosen) {
   if (!stats.length) return h('p', { class: 'note' }, t('tagsNoData'));
   const name = (id) => (id === NONE ? t('tagsUntagged') : all.find((x) => x.id === id)?.name || id), pace = (s) => (s > 0 ? fmtPaceUnit(s) : '–');
   const lines = [['tcN', (s) => String(s.n)], ['tcKm', (s) => fmtKm(s.distanceM)], ['tcPace', (s) => pace(s.avgPaceSec)], ['tcBest', (s) => pace(s.bestPaceSec)], ['tcAvg', (s) => s.avgKm.toFixed(1)], ['tcKcal', (s) => `${s.kcal} ${t('kcalUnit')}`]];
-  return h('div', { class: 'tablewrap' }, h('table', { class: 'marktable tagcmp', id: 'tag-compare' }, h('caption', { class: 'sr-only' }, t('tagsCompare')),
+  return h('div', { class: 'tablewrap', tabindex: '0', role: 'region', 'aria-label': t('tagsCompare') }, h('table', { class: 'marktable tagcmp', id: 'tag-compare' }, h('caption', { class: 'sr-only' }, t('tagsCompare')),
     h('thead', null, h('tr', null, h('td'), stats.map((s) => h('th', { scope: 'col' }, name(s.id))))),
     h('tbody', null, lines.map(([k, f]) => h('tr', null, h('th', { scope: 'row' }, t(k)), stats.map((s) => h('td', null, f(s))))))));
 }

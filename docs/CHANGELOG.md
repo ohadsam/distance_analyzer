@@ -3,6 +3,7 @@
 ## 0.33.0
 - **Recommendations follow the tags.** The tag choice of the dashboard filter is shared with **Recommendations**: choose tags there (chips on the screen) and the usual hours, the best-time habit, the typical minutes and the route suggestions are computed from the workouts with those tags only (a line says which tags are used). Weekly effort, steps and the streak always count everything (they are about load, not about the kind of workout). The statistics widgets already followed the dashboard's tag filter.
 - **Tag suggestions after a workout** (summary, and the workout page for older ones): when a workout is untagged and looks like one of your tags (a similar pace AND distance to at least 3 tagged workouts of the same kind) the app offers **Tag it "<name>"** in one tap (nothing is tagged without a tap); when a workout is very different from your usual (pace at least 12 % and 2.5 deviations away, or the distance far off; usual = same kind and same tags, untagged ones against the untagged or all workouts) it asks whether it was a **different kind of workout** and points to the tag picker. "Not now" is remembered per workout. Thresholds live in `tags.js` (`MIN_TAG_N` 3, `MIN_BASE_N` 5, under 1 km nothing is judged). Pure functions `profileOf`, `fittingTag`, `differsFromUsual`, `suggestTag`.
+- Fix (found by CI's axe in Hebrew): the scrollable compare and interim-points tables are keyboard-focusable regions with a label.
 - Tests: suggestion rules (unit), one e2e step (fits, differs, dismissed, Recommendations by tags, he and en).
 
 ## 0.32.0
