@@ -6,12 +6,14 @@ webkit = "1.11.0"
 activity = "1.9.0"
 junit = "4.13.2"
 play-wearable = "18.2.0"
+fragment = "1.8.2"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
 androidx-activity = { group = "androidx.activity", name = "activity", version.ref = "activity" }
 androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+androidx-fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
 play-wearable = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "play-wearable" }
 
 [plugins]
