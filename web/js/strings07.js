@@ -1,6 +1,6 @@
 // Strings of updates and sharing (merged into STR by i18n.js). Hebrew + English, same keys, same {placeholders}.
 export const EN = {
-  bkTitle: 'Your data', bkNote: 'One file with your workouts, routes and settings. Keep it safe; restoring adds what is missing and brings back the settings.', bkSave: 'Save a backup file', bkRestore: 'Restore from a backup file',
+  bkTitle: 'Your data', bkNote: 'One file with your workouts, routes and settings. Keep it safe; restoring adds what is missing and brings back the settings.', bkSave: 'Save a backup file', bkRestore: 'Restore from a backup file', bkMove: 'Send to a new phone', bkMoveNote: 'Changing phones? 1. Here: send the file by Bluetooth or Quick Share. 2. On the new phone: open StepUp, Settings, and choose Restore from a backup file.', bkMoveSent: 'Choose how to send the file. It holds your workouts, routes and settings.', bkMoveSaved: 'Sharing is not available here, so the file was saved. Copy it to the new phone.',
   bkWorking: 'Preparing...', bkSaved: 'Backup saved.', bkSavedTrim: 'Backup saved without route points (your history is too big for one file).', bkCancelled: 'Cancelled.', bkError: 'Could not make the backup.', bkBad: 'This is not a StepUp backup file.', bkTooBig: 'The file is too big.',
   bkConfirm: 'Restore {w} workouts and {r} routes? Missing items are added, your settings are replaced by the saved ones.', bkRestored: 'Restored: {w} workouts, {r} routes. Reloading...',
   wMonth: 'Monthly summary', monthFirst: 'Your first month with workouts.', monthSame: 'About the same as the same days last month.', monthMore: '{km} km more than the same days last month', monthLess: '{km} km less than the same days last month', monthBest: 'Best month',
@@ -26,7 +26,7 @@ export const EN = {
   shareCopied: 'Link copied. Paste it in a message.', shareManual: 'Copy this text and send it:',
 };
 export const HE = {
-  bkTitle: 'הנתונים שלך', bkNote: 'קובץ אחד עם האימונים, המסלולים וההגדרות שלך. שמרו אותו במקום בטוח; שחזור מוסיף את מה שחסר ומחזיר את ההגדרות.', bkSave: 'שמירת קובץ גיבוי', bkRestore: 'שחזור מקובץ גיבוי',
+  bkTitle: 'הנתונים שלך', bkNote: 'קובץ אחד עם האימונים, המסלולים וההגדרות שלך. שמרו אותו במקום בטוח; שחזור מוסיף את מה שחסר ומחזיר את ההגדרות.', bkSave: 'שמירת קובץ גיבוי', bkRestore: 'שחזור מקובץ גיבוי', bkMove: 'שליחה לטלפון חדש', bkMoveNote: 'מחליפים טלפון? 1. כאן: שולחים את הקובץ בבלוטות או בשיתוף מהיר. 2. בטלפון החדש: פותחים את StepUp, הגדרות ובוחרים שחזור מקובץ גיבוי.', bkMoveSent: 'בוחרים איך לשלוח את הקובץ. בתוכו האימונים, המסלולים וההגדרות שלך.', bkMoveSaved: 'שיתוף לא זמין כאן, ולכן הקובץ נשמר. מעתיקים אותו לטלפון החדש.',
   bkWorking: 'מכין...', bkSaved: 'הגיבוי נשמר.', bkSavedTrim: 'הגיבוי נשמר בלי נקודות המסלול (ההיסטוריה גדולה מדי לקובץ אחד).', bkCancelled: 'בוטל.', bkError: 'אי אפשר ליצור גיבוי.', bkBad: 'זה לא קובץ גיבוי של StepUp.', bkTooBig: 'הקובץ גדול מדי.',
   bkConfirm: 'לשחזר {w} אימונים ו-{r} מסלולים? מה שחסר יתווסף, וההגדרות שלך יוחלפו בשמורות.', bkRestored: 'שוחזרו: {w} אימונים, {r} מסלולים. טוען מחדש...',
   wMonth: 'סיכום חודשי', monthFirst: 'החודש הראשון שלך עם אימונים.', monthSame: 'בערך כמו באותם ימים בחודש שעבר.', monthMore: '{km} ק״מ יותר מאותם ימים בחודש שעבר', monthLess: '{km} ק״מ פחות מאותם ימים בחודש שעבר', monthBest: 'החודש הטוב ביותר',

@@ -1,5 +1,8 @@
 // "What is new", in the app's two languages: user-facing bullets only, newest first. docs/CHANGELOG.md is the developer copy (a unit test keeps the two in step).
 export const CHANGES = [
+  { v: '0.36.0',
+    en: ['Move to a new phone: Settings, Your data, "Send to a new phone" sends your workouts, routes and settings by Bluetooth or Quick Share; on the new phone choose Restore from a backup file.'],
+    he: ['מעבר לטלפון חדש: הגדרות, הנתונים שלך, "שליחה לטלפון חדש" שולחת את האימונים, המסלולים וההגדרות בבלוטות או בשיתוף מהיר; בטלפון החדש בוחרים שחזור מקובץ גיבוי.'] },
   { v: '0.35.0',
     en: ['StepUp for Wear OS watches: start a walk or a run from the watch, with pause, interim points and finish, even without the phone.', 'Workouts recorded on the watch reach the phone by themselves when it is near, and appear in the history.'],
     he: ['StepUp לשעוני Wear OS: מתחילים הליכה או ריצה מהשעון, עם הפסקה, נקודות ביניים וסיום, גם בלי הטלפון.', 'אימונים שנרשמו בשעון מגיעים לטלפון מעצמם כשהוא קרוב, ומופיעים בהיסטוריה.'] },

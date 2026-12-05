@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.0
+- **Move to a new phone**: Settings, Your data, "Send to a new phone". The same backup file as "Save a backup file" goes to the share sheet (Android app: new `shareBackup` bridge call writes it to the cache `share` folder and opens the chooser, so Bluetooth, Quick Share, WhatsApp or Drive can carry it; browser: file sharing where the browser supports it, else the file is saved). On the new phone: Restore from a backup file. Nothing is sent without the person choosing a target.
+- Tests: e2e steps `backup` (browser share and Android bridge). Not verified here: the Android share sheet and a Bluetooth hand-off between two real phones.
+
 ## 0.35.0
 - **Wear OS app** (new Gradle module `android/wear`, published as `stepup-wear.apk` next to `stepup.apk`, same package name, version and signing key). On the watch: start a **walk or a run**, see distance / time / pace, **pause / resume**, an **interim finish point** and **finish**; the GPS of the watch records the workout in a foreground service, **without the phone**. Everything is kept on the watch (a snapshot every 10 s; a workout whose app was killed is finished where it stopped) until the phone acknowledges it. Plain Android views, no Compose; the strings are Hebrew and English.
 - **Automatic hand-over**: a finished workout is put in the Wearable Data Layer (a compressed JSON asset), which delivers it whenever the phone is reachable; the phone app (`WearListener`) stores it in the app-private `WearInbox` and acknowledges it, the watch then forgets it. The web app imports it (`wearImport.js`: validated like a restored record, never replacing a workout with the same start time, a note in the alerts inbox) while it is open and shortly after it starts, so the workout appears in the history with its map, splits and interim points. The phone also publishes its latest workouts so the watch can list them.

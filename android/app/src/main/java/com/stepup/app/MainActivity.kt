@@ -127,6 +127,16 @@ class MainActivity : ComponentActivity() {
         if (!ok) deliver(JSONObject().put("type", "photo-taken").put("ok", false))
     }
     fun takenPhoto(): String { val s = takenPhoto; takenPhoto = ""; return s }
+    /** "Move to a new phone": the backup file goes to the system share sheet (Bluetooth, Quick Share, WhatsApp, Drive...). Written to the cache `share` folder, the only one other apps can read. */
+    fun shareBackup(name: String, json: String) = Thread {
+        runCatching {
+            val dir = java.io.File(cacheDir, "share").apply { mkdirs(); listFiles()?.forEach { it.delete() } }; val f = java.io.File(dir, BackupMath.safeName(name)); f.writeBytes(json.toByteArray(Charsets.UTF_8))
+            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", f)
+            val send = Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            send.clipData = android.content.ClipData.newRawUri("", uri)
+            runOnUiThread { runCatching { startActivity(Intent.createChooser(send, null)) } }
+        }
+    }.start()
     /** Shares the record card picture (PNG, base64 from the page) with the system share sheet. */
     fun shareImage(b64: String) = Thread {
         runCatching {

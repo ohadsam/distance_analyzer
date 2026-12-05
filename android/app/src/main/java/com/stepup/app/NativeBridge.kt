@@ -46,6 +46,10 @@ class NativeBridge(private val activity: MainActivity) {
         if (json.isBlank() || !BridgeLimits.within(json, BackupMath.MAX_BYTES) || !BridgeLimits.within(name, 80)) return false
         activity.startBackupSave(name, json); return true
     }
+    @JavascriptInterface fun shareBackup(json: String, name: String): Boolean {
+        if (json.isBlank() || !BridgeLimits.within(json, BackupMath.MAX_BYTES) || !BridgeLimits.within(name, 80)) return false
+        activity.shareBackup(name, json); return true
+    }
     @JavascriptInterface fun pickBackup(): Boolean { activity.startBackupPick(); return true }
     @JavascriptInterface fun takeBackup(): String = activity.takeBackup()
 

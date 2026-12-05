@@ -19,6 +19,20 @@ export function backupBlock() {
       say(t(trimmed ? 'bkSavedTrim' : 'bkSaved'));
     } catch { say(t('bkError')); }
   }
+  /** "Send to a new phone": the same file as Save, handed to the share sheet (Android bridge, or the browser's file sharing); where neither exists it is saved so it can be copied across. */
+  async function move() {
+    say(t('bkWorking'));
+    try {
+      let json = JSON.stringify(await buildBackup()); const name = `stepup-backup-${stamp()}.json`;
+      if (json.length > MAKE_LIMIT_CHARS) json = JSON.stringify(await buildBackup(undefined, { points: false }));
+      if (json.length > MAKE_LIMIT_CHARS) return say(t('bkTooBig'));
+      if (native.available) return say(native.shareBackup(json, name) ? t('bkMoveSent') : t('bkError'));
+      const f = new File([json], name, { type: 'application/json' });
+      if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: 'StepUp' }); return say(t('bkMoveSent')); } catch (e) { if (e?.name === 'AbortError') return say(t('bkCancelled')); } }
+      const a = h('a', { href: URL.createObjectURL(new Blob([json], { type: 'application/json' })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      say(t('bkMoveSaved'));
+    } catch { say(t('bkError')); }
+  }
   async function restoreText(text) {
     const p = parseBackup(text);
     if (p.error) return say(t(p.error === 'size' ? 'bkTooBig' : 'bkBad'));
@@ -33,6 +47,7 @@ export function backupBlock() {
     await restoreText(native.takeBackup());
   }
   return h('div', { class: 'backup' }, h('p', { class: 'note' }, t('bkNote')),
+    h('p', { class: 'note' }, t('bkMoveNote')), h('button', { type: 'button', class: 'btn', id: 'backup-move', onclick: move }, '📲 ' + t('bkMove')),
     h('button', { type: 'button', class: 'btn ghost', id: 'backup-save', onclick: save }, t('bkSave')),
     h('button', { type: 'button', class: 'btn ghost', id: 'backup-restore', onclick: restore }, t('bkRestore')), file, out);
 }

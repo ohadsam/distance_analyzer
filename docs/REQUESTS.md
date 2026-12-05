@@ -125,6 +125,7 @@ Status: ✅ shipped (version) · 🟡 partly (what is missing) · ⛔ not possib
 | 107 | Integrate ChatGPT's exercise renders, improve what we can ourselves with the rig scripts, prompt for the rest | ✅ 0.30.0 (all 24 animated; docs/prompts/ROUND18_EXERCISES_REMAINING_PROMPT.md for the 8 weak ones) |
 | 112 | Wear OS support: install on a watch, start activities from it, record offline and sync to the phone automatically | ✅ 0.35.0 (code + CI; needs a real watch to verify) |
 | 111 | Sitting reminders in the day with configurable intervals and "remind me in ..." inside the reminder | ✅ 0.34.0 (Android background: needs a phone to verify) |
+| 111 | Move to a new phone: send everything learned and saved to the new device by Bluetooth or similar, in every app | ✅ 0.36.0 (share sheet, same backup file; two-phone hand-off needs a real device) |
 | 110 | Recommendations and statistics by tags; suggest a different tag when a workout differs, or an existing tag when it fits | ✅ 0.33.0 (suggestion is one tap, never applied silently) |
 | 109 | Interim finish point (full stats, continues by itself), workout tags with filters and comparison, the cool-down walk measured by itself, update the app store | ✅ 0.32.0 (app store: see report) |
 | 108 | Back to full-figure drawn exercise poses (the parts method looked odd) | ✅ 0.31.0 (prompt ROUND19; 23 drawn + wu_skips rig) |

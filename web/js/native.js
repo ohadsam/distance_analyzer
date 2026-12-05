@@ -36,6 +36,8 @@ export const native = {
   takePendingHref: () => { const h = call('takePendingHref'); return typeof h === 'string' && /^#\/[\w/-]{0,60}$/.test(h) ? h : ''; },
   /** Backup files through Android's own file dialogs. Each resolves with { ok } when the dialog closes; takeBackup then returns the chosen file's text once. */
   saveBackup: (json, name) => (call('saveBackup', json, name) === true ? nativeOnce('backup-saved') : Promise.resolve({ ok: false, refused: true })),
+  /** Moves the backup to another phone through Android's share sheet; true when handed over. */
+  shareBackup: (json, name) => call('shareBackup', json, name) === true,
   pickBackup: () => (call('pickBackup') === true ? nativeOnce('backup-picked') : Promise.resolve({ ok: false, reason: 'error' })),
   takeBackup: () => { const s = call('takeBackup'); return typeof s === 'string' ? s : ''; },
   /** The camera (Android: the camera app through a system dialog; the page shows no photo of its own). takePhoto resolves { ok } when it closes, then takenPhoto() returns a data URL once. */
