@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.37.0
+- **Charts in "All workouts"** (History, a collapsible section under the filters). **Progress**: a continuous line over time of the chosen number - pace, speed, distance (total or average), time, energy or the number of workouts - with one point per workout, week, month or year; optionally **one line per tag** or one for walks and one for runs (a workout with two tags counts in both); lines differ in colour AND dash pattern; a pace is drawn the other way up (higher = faster) and says so; tapping or keying a column writes its numbers (every line, with the number of workouts behind a point), the change from the first to the last point is written for each line and a collapsible table lists all values (the pictures are decoration). **Comparison**: bars per tag, walk / run, year, month (the latest 12), distance range or the latest 12 workouts; a pace is drawn as the speed it means, the text gives the pace.
+- **New shared filters** (they filter the list and the charts alike): year, walk / run and distance range (under 3, 3-7, 7-15, over 15 km), next to the text search, records and tag chips; an empty result says so in both.
+- Pure logic in `trends.js` (aggregation weighted by distance and time, periods, splits, groups) with unit tests; `charts.js` gained `multiLine` and `legendSwatch`; `ui/histcharts.js` draws the section. Tests: `trends.test.js`, one e2e step (he at 320 px and en, axe, filters, all views).
+
 ## 0.36.0
 - **Move to a new phone**: Settings, Your data, "Send to a new phone". The same backup file as "Save a backup file" goes to the share sheet (Android app: new `shareBackup` bridge call writes it to the cache `share` folder and opens the chooser, so Bluetooth, Quick Share, WhatsApp or Drive can carry it; browser: file sharing where the browser supports it, else the file is saved). On the new phone: Restore from a backup file. Nothing is sent without the person choosing a target.
 - Tests: e2e steps `backup` (browser share and Android bridge). Not verified here: the Android share sheet and a Bluetooth hand-off between two real phones.

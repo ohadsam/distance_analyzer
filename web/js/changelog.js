@@ -1,5 +1,8 @@
 // "What is new", in the app's two languages: user-facing bullets only, newest first. docs/CHANGELOG.md is the developer copy (a unit test keeps the two in step).
 export const CHANGES = [
+  { v: '0.37.0',
+    en: ['All workouts has charts: your progress over time (pace, distance, time, energy...) per workout, week, month or year, a line per tag, and bars that compare tags, years or distance ranges.', 'New filters for the list and the charts: year, walk or run, and distance range.'],
+    he: ['בכל האימונים יש גרפים: ההתקדמות שלכם לאורך זמן (קצב, מרחק, זמן, אנרגיה...) לפי אימון, שבוע, חודש או שנה, קו לכל תגית, ועמודות להשוואה בין תגיות, שנים וטווחי מרחק.', 'מסננים חדשים לרשימה ולגרפים: שנה, הליכה או ריצה וטווח מרחק.'] },
   { v: '0.36.0',
     en: ['Move to a new phone: Settings, Your data, "Send to a new phone" sends your workouts, routes and settings by Bluetooth or Quick Share; on the new phone choose Restore from a backup file.'],
     he: ['מעבר לטלפון חדש: הגדרות, הנתונים שלך, "שליחה לטלפון חדש" שולחת את האימונים, המסלולים וההגדרות בבלוטות או בשיתוף מהיר; בטלפון החדש בוחרים שחזור מקובץ גיבוי.'] },

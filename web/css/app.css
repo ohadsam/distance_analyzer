@@ -368,3 +368,20 @@ html[data-calm="1"] .pbar.indeterminate .pbtrack i, html[data-calm="1"] .pbar .p
 .coolbox .coollive { display: block; font-size: 1.25rem; margin-block: 6px; }
 .tagcmp th, .tagcmp td { white-space: nowrap; }
 .tagpick > a { display: inline-flex; align-items: center; min-block-size: 44px; }
+
+/* History charts: several lines (colour AND dash pattern), legend, controls */
+.hcharts .hcbody { display: grid; gap: 10px; padding-block-start: 8px; } .hcharts .chart { direction: ltr; max-block-size: 190px; }
+.chart.multi .line { stroke-width: 2.5; } .chart.multi .dot { stroke: var(--surface); stroke-width: 1; } .chart.multi .dot.sel { r: 6; }
+.chart .s0 { stroke: var(--primary); fill: var(--primary); } .chart .s1 { stroke: var(--run); fill: var(--run); } .chart .s2 { stroke: var(--walk); fill: var(--walk); }
+.chart .s3 { stroke: var(--warning); fill: var(--warning); } .chart .s4 { stroke: var(--success); fill: var(--success); } .chart .s5 { stroke: var(--danger); fill: var(--danger); }
+.chart.multi .line { fill: none; }
+.chart.multi .line.s1 { stroke-dasharray: 0.04 0.02; animation: none; stroke-dashoffset: 0; } .chart.multi .line.s2 { stroke-dasharray: 0.012 0.016; animation: none; stroke-dashoffset: 0; }
+.chart.multi .line.s3 { stroke-dasharray: 0.05 0.015 0.01 0.015; animation: none; stroke-dashoffset: 0; } .chart.multi .line.s4 { stroke-dasharray: 0.025 0.02; animation: none; stroke-dashoffset: 0; } .chart.multi .line.s5 { stroke-dasharray: 0.08 0.02; animation: none; stroke-dashoffset: 0; }
+.chart.multi .line.s0 { stroke-dasharray: 1; }
+.lgsw .s0 { stroke: var(--primary); } .lgsw .s1 { stroke: var(--run); } .lgsw .s2 { stroke: var(--walk); } .lgsw .s3 { stroke: var(--warning); } .lgsw .s4 { stroke: var(--success); } .lgsw .s5 { stroke: var(--danger); }
+.lgsw { inline-size: 28px; block-size: 8px; vertical-align: middle; } .lgsw .line { fill: none; stroke-width: 2.5; stroke-dasharray: none; animation: none; }
+.lgsw .line.s1 { stroke-dasharray: 5 3; } .lgsw .line.s2 { stroke-dasharray: 1.5 3; } .lgsw .line.s3 { stroke-dasharray: 6 2 1.5 2; } .lgsw .line.s4 { stroke-dasharray: 3 3; } .lgsw .line.s5 { stroke-dasharray: 10 3; }
+.hclegend { display: flex; flex-wrap: wrap; gap: 6px 14px; } .hclegend .lg { display: inline-flex; align-items: center; gap: 6px; }
+.hcchange { margin-block: 2px; } .pickinfo { min-block-size: 1.4em; }
+#hist-filters { margin-block: 6px; } .hcctl select { max-inline-size: 100%; }
+#hist-filters .chip { align-self: end; justify-self: start; }

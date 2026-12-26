@@ -479,7 +479,7 @@ await step('history: sort, records, search, share a picture, export GPX; home da
   await seedTracks(page, [{ daysAgo: 12, hour: 7, pace: 360 }, { daysAgo: 8, hour: 18, pace: 345 }, { daysAgo: 3, hour: 7, pace: 320 }]);
   await page.goto(base); await page.waitForSelector('.daycard'); assert.match(await page.textContent('.daycard'), /Good (morning|afternoon|evening|night)/); await page.waitForFunction(() => { const i = document.querySelector('.daycard .daybanner'); return i && i.complete && i.naturalWidth > 0; }); await shot(page, 'day-card');
   await page.goto(base + '#/history'); await page.waitForSelector('.item'); assert.ok(await page.locator('.item').count() >= 3); assert.ok(await page.locator('.tag.rec').count() >= 1, 'a record is marked');
-  await page.click('.chip[data-sort=fast]'); assert.equal(await page.getAttribute('.chip[data-sort=fast]', 'aria-pressed'), 'true'); await page.click('.chip[data-sort=rec]'); assert.ok(await page.locator('.item').count() >= 1 && await page.locator('.item:not(:has(.tag.rec))').count() === 0, 'only records');
+  await page.click('.chip[data-sort=fast]'); assert.equal(await page.getAttribute('.chip[data-sort=fast]', 'aria-pressed'), 'true'); await page.click('#hist-filter-fold summary'); await page.click('.chip[data-sort=rec]'); assert.ok(await page.locator('.item').count() >= 1 && await page.locator('.item:not(:has(.tag.rec))').count() === 0, 'only records');
   await page.click('.chip[data-sort=rec]'); await page.fill('#hist-q', 'zzzz'); assert.equal(await page.locator('.item').count(), 0); await page.fill('#hist-q', '');
   await page.click('.item >> nth=0'); await page.waitForSelector('#export-gpx');
   const [g] = await Promise.all([page.waitForEvent('download'), page.click('#export-gpx')]); assert.match(g.suggestedFilename(), /^stepup-(walk|run)-\d{4}-\d{2}-\d{2}\.gpx$/); const fs = await import('node:fs'); const gx = fs.readFileSync(await g.path(), 'utf8'); assert.match(gx, /^<\?xml/); assert.ok((gx.match(/<trkpt /g) || []).length > 5);
@@ -684,6 +684,28 @@ await step('watch workouts: a workout recorded on a Wear OS watch is imported in
     await page.goto(base + '#/alerts'); await page.waitForSelector('[data-alert]'); assert.match(await page.textContent('[data-alert]'), lang === 'en' ? /Workouts from your watch/ : /אימונים מהשעון/); assert.deepEqual(await axeViolations(page), [], `alerts axe ${lang}`);
     await page.waitForFunction(() => window.__n.wearRecent?.length >= 1, null, { timeout: 10000 }); assert.equal((await page.evaluate(() => __n.wearRecent))[0].s, start, 'the watch gets the latest workouts');
     await page.goto(base + '#/settings'); await page.evaluate(() => document.querySelectorAll('details.sec').forEach((d) => { d.open = true; })); await page.waitForSelector('#s-wear'); assert.match(await page.getAttribute('#s-wear', 'href'), /stepup-wear\.apk$/); assert.deepEqual(errors, []);
+  }
+});
+await step('history charts: progress lines (by metric, period and tag) and comparison bars follow the History filters (year, type, distance, tags); numbers as text; axe and 320 px (en, he)', async () => {
+  for (const [lang, width] of [['en', 390], ['he', 320]]) {
+    const { page, errors } = await newPage({ lang, width }); await page.goto(base);
+    await page.evaluate(() => localStorage.setItem('da.tagList', JSON.stringify([{ id: 'tfr', name: 'With a friend' }, { id: 'tal', name: 'Alone' }])));
+    const rows = []; for (let i = 0; i < 24; i++) rows.push({ daysAgo: 20 + i * 45, km: 4 + (i % 4) * 2, min: (4 + (i % 4) * 2) * (6.5 - i * 0.03), kind: i % 6 === 5 ? 'walk' : 'run', tags: i % 3 === 0 ? ['tfr'] : i % 3 === 1 ? ['tal'] : [] });
+    const nYears = new Set(rows.map((r) => new Date(Date.now() - r.daysAgo * 86400000 - 7200000).getFullYear())).size; await seed(page, rows); await page.goto(base + '#/history'); await page.waitForSelector('.item'); const total = await page.locator('.item').count();
+    await page.click('#hist-filter-fold summary'); await page.waitForSelector('#hc-info'); assert.equal(await page.locator('.hcchart[data-lines="1"] svg.multi').count(), 1, 'one progress line by default');
+    await page.selectOption('#hc-split', 'tag'); await page.waitForSelector('.hcchart[data-lines="3"]'); assert.equal(await page.locator('#hc-legend .lg').count(), 3, 'a legend entry per tag and for "no tag"'); assert.equal(await page.locator('.hcchart .line').count(), 3);
+    await page.locator('.hcchart .hit').nth(3).click(); assert.match(await page.textContent('#hc-info'), /\d/, 'a tapped column says its numbers'); assert.ok(await page.locator('.hcchart .dot.sel').count() >= 1);
+    assert.ok(await page.locator('.hcchange').count() >= 3, 'the change from the first to the last point is written for every line');
+    await page.selectOption('#hc-metric', 'distance'); await page.selectOption('#hc-bucket', 'year'); await page.selectOption('#hc-split', 'none'); await page.waitForSelector('.hcchart[data-lines="1"]');
+    await page.click('#hist-charts details summary'); assert.equal(await page.locator('#hc-table tbody tr').count(), nYears, 'one row per calendar year that has workouts'); assert.ok(nYears >= 2);
+    assert.deepEqual(await axeViolations(page), [], `progress axe ${lang}`); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no horizontal scroll ${lang}`);
+    await page.selectOption('#hf-kind', 'walk'); assert.ok((await page.locator('.item').count()) < total, 'the list follows the type filter'); assert.ok(await page.locator('#hc-table tbody tr').count() <= nYears); await page.selectOption('#hf-kind', '');
+    await page.selectOption('#hf-band', '0'); await page.waitForSelector('#hc-none'); assert.equal(await page.locator('.item').count(), 0, 'no workout under 3 km: the list and the chart agree'); await page.selectOption('#hf-band', '');
+    const years = await page.locator('#hf-year option').count(); assert.equal(years, nYears + 1, 'all years and each year that has workouts'); await page.selectOption('#hf-year', { index: 1 }); assert.ok((await page.locator('.item').count()) < total, 'the list follows the year filter');
+    await page.selectOption('#hf-year', '');
+    await page.selectOption('#hc-view', 'compare'); await page.selectOption('#hc-by', 'tag'); await page.waitForSelector('.hcchart[data-bars="3"]'); assert.equal(await page.locator('#hc-rows .row').count(), 3); await page.locator('.hcchart .hit').nth(1).click(); assert.match(await page.textContent('#hc-info'), /\d/);
+    await page.selectOption('#hc-by', 'workout'); await page.waitForSelector('.hcchart[data-bars="12"]'); await page.selectOption('#hc-by', 'band'); await page.waitForSelector('.hcchart[data-bars]');
+    assert.deepEqual(await axeViolations(page), [], `compare axe ${lang}`); if (lang === 'en') await shot(page, 'history-charts-en'); assert.deepEqual(errors, []);
   }
 });
 await step('interactive map: wheel and pinch zoom, drag, find an address, measure, a distance marker every km (map screen and the full-screen map), tiles only with the opt-in', async () => {

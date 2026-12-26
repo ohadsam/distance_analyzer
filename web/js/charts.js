@@ -52,3 +52,34 @@ export function lineChart(values, { w = 300, h = 90, onPick, labels, sel, title 
   picking(svg, pts.length, (i) => [pts[i][0] - step / 2, step], { onPick, labels, sel, title });
   return svg;
 }
+
+/**
+ * Several lines over time (the History progress chart). series: [{ points: [{ x (ms), y }] }], line i is drawn in style `s<i>` (colour AND dash pattern, so colour is not the only cue).
+ * opts: { w, h, invert (smaller y is drawn higher: a pace), fmtY (axis text), xLabels: [{ x, text }], onPick(i), labels (one text per column), title }.
+ * The columns are the distinct x values, so a tap or key press picks "that day / week / month" for every line at once; `svg.columns` lists them.
+ */
+export function multiLine(series, { w = 320, h = 170, invert = false, fmtY = (v) => String(Math.round(v)), xLabels = [], onPick, labels, title } = {}) {
+  const svg = mk('svg', { viewBox: `0 0 ${w} ${h}`, class: 'chart multi', 'aria-hidden': 'true', focusable: 'false' }), dots = [];
+  const all = series.flatMap((s) => s.points); if (!all.length) return svg;
+  const padL = 40, padR = 10, top = 10, base = h - 20, xs = [...new Set(all.map((p) => p.x))].sort((a, b) => a - b);
+  const x0 = xs[0], x1 = xs[xs.length - 1] || x0 + 1, ys = all.map((p) => p.y), lo0 = Math.min(...ys), hi0 = Math.max(...ys), room = (hi0 - lo0) * 0.1 || Math.abs(hi0) * 0.1 || 1, lo = lo0 - room, hi = hi0 + room;
+  const px = (x) => (x1 === x0 ? (padL + w - padR) / 2 : padL + ((x - x0) / (x1 - x0)) * (w - padL - padR)), py = (y) => (invert ? top + ((y - lo) / (hi - lo)) * (base - top) : base - ((y - lo) / (hi - lo)) * (base - top));
+  for (const f of [0, 0.5, 1]) { const y = top + f * (base - top); mk('line', { x1: padL, x2: w - padR, y1: y.toFixed(1), y2: y.toFixed(1), class: f === 1 ? 'axis' : 'grid' }, svg); const v = invert ? lo + f * (hi - lo) : hi - f * (hi - lo); mk('text', { x: padL - 4, y: (y + 3).toFixed(1), class: 'lbl', 'text-anchor': 'end' }, svg).textContent = fmtY(v); }
+  for (const l of xLabels) mk('text', { x: px(l.x).toFixed(1), y: h - 5, class: 'lbl', 'text-anchor': l.x === x0 && xLabels.length > 1 ? 'start' : l.x === x1 && xLabels.length > 1 ? 'end' : 'middle' }, svg).textContent = l.text;
+  series.forEach((s, i) => {
+    const pts = s.points.map((p) => [px(p.x), py(p.y)]);
+    if (pts.length > 1) mk('polyline', { pathLength: 1, points: pts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '), class: `line s${i % 6}` }, svg);
+    pts.forEach((p, k) => dots.push({ x: s.points[k].x, el: mk('circle', { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: pts.length > 60 ? 2.5 : 4, class: `dot s${i % 6}`, idx: Math.min(k, 30) }, svg) }));
+  });
+  const mark = mk('line', { x1: 0, x2: 0, y1: top, y2: base, class: 'selline', visibility: 'hidden' }, svg);
+  svg.columns = xs;
+  svg.select = (i) => { const x = xs[i]; dots.forEach((d) => d.el.classList.toggle('sel', d.x === x)); svg.hits?.forEach((el, k) => el.setAttribute('aria-pressed', String(k === i))); mark.setAttribute('x1', px(x).toFixed(1)); mark.setAttribute('x2', px(x).toFixed(1)); mark.setAttribute('visibility', 'visible'); };
+  const cw = Math.max(5, (w - padL - padR) / Math.max(1, xs.length));
+  picking(svg, xs.length, (i) => [px(xs[i]) - cw / 2, cw], { onPick, labels: labels && labels.length === xs.length && xs.length <= 60 ? labels : undefined, title });
+  return svg;
+}
+
+/** The little line sample of a series, for the legend (same style class as the line). */
+export function legendSwatch(i) {
+  const svg = mk('svg', { viewBox: '0 0 28 8', class: 'lgsw', 'aria-hidden': 'true', focusable: 'false' }); mk('line', { x1: 2, x2: 26, y1: 4, y2: 4, class: `line s${i % 6}` }, svg); return svg;
+}
