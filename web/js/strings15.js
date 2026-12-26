@@ -1,5 +1,11 @@
 // Strings of the History charts and filters (progress, comparison). Hebrew + English, same keys.
 export const EN = {
+  hv_progress: 'Progress', hv_compare: 'Comparison', hv_km: 'Kilometres', hv_workout: 'One workout cut up', hcNoLayer: 'None', hcLayer2: 'Second layer', hcLayer3: 'Third layer',
+  hcLayerHint: 'Each layer has its own scale, so the lines show the shape of the change; the legend gives each range.', hcNoKm: 'No kilometre data for these filters (workouts recorded before the splits were kept have none).',
+  hcKm: 'Km', hcKmN: 'Km {n}', hcBestKm: 'Fastest kilometre: {pace} (km {km} of the workout on {date}).', hcSplitTrend: 'Faster in the second half in {neg} of {n} workouts of 4 km or more (on average {d} per km).', hcPickWorkout: 'Workout',
+  sp_daypart: 'Time of day', sp_weekday: 'Day of the week', sp_weather: 'Weather', sp_band: 'Distance range', cb_daypart: 'Time of day', cb_weekday: 'Days of the week', cb_weather: 'Weather',
+  dp_morning: 'Morning', dp_afternoon: 'Afternoon', dp_evening: 'Evening', dp_night: 'Night',
+  hfFrom: 'From date', hfTo: 'To date', hfMinKm: 'From (km)', hfMaxKm: 'Up to (km)', hfTagMode: 'Tags match', tm_any: 'Any of the chosen', tm_all: 'All of the chosen', tm_none: 'None of the chosen',
   hcTitle: 'Charts: progress and comparison', hcFiltersCharts: 'Filters and charts', hcView: 'Chart', hcProgress: 'Progress', hcCompare: 'Comparison', hcMetric: 'Show', hcGroup: 'One point per', hcSplit: 'Lines', hcBy: 'Compare by',
   m_pace: 'Pace', m_speed: 'Speed', m_distance: 'Distance (total)', m_avgDistance: 'Distance (average)', m_time: 'Time (total)', m_kcal: 'Energy (total)', m_count: 'Number of workouts',
   b_workout: 'Workout', b_week: 'Week', b_month: 'Month', b_year: 'Year', sp_none: 'One line', sp_kind: 'Walk and run', sp_tag: 'Each tag',
@@ -9,6 +15,12 @@ export const EN = {
   band0: 'Under 3 km', band1: '3 to 7 km', band2: '7 to 15 km', band3: 'Over 15 km', bandShort0: '<3', bandShort1: '3-7', bandShort2: '7-15', bandShort3: '15+',
 };
 export const HE = {
+  hv_progress: 'התקדמות', hv_compare: 'השוואה', hv_km: 'קילומטרים', hv_workout: 'אימון אחד בחיתוך', hcNoLayer: 'ללא', hcLayer2: 'שכבה שנייה', hcLayer3: 'שכבה שלישית',
+  hcLayerHint: 'לכל שכבה סרגל משלה, ולכן הקווים מראים את צורת השינוי; המקרא נותן את הטווח של כל אחת.', hcNoKm: 'אין נתוני קילומטרים למסננים האלה (לאימונים שנרשמו לפני ששמרנו קילומטרים אין).',
+  hcKm: 'ק״מ', hcKmN: 'ק״מ {n}', hcBestKm: 'הקילומטר המהיר ביותר: {pace} (ק״מ {km} באימון מ-{date}).', hcSplitTrend: 'מהר יותר במחצית השנייה ב-{neg} מתוך {n} אימונים של 4 ק״מ ומעלה (בממוצע {d} לק״מ).', hcPickWorkout: 'אימון',
+  sp_daypart: 'שעות היום', sp_weekday: 'יום בשבוע', sp_weather: 'מזג אוויר', sp_band: 'טווח מרחק', cb_daypart: 'שעות היום', cb_weekday: 'ימים בשבוע', cb_weather: 'מזג אוויר',
+  dp_morning: 'בוקר', dp_afternoon: 'צהריים', dp_evening: 'ערב', dp_night: 'לילה',
+  hfFrom: 'מתאריך', hfTo: 'עד תאריך', hfMinKm: 'מ-(ק״מ)', hfMaxKm: 'עד (ק״מ)', hfTagMode: 'התאמת תגיות', tm_any: 'אחת מהנבחרות', tm_all: 'כל הנבחרות', tm_none: 'אף אחת מהנבחרות',
   hcTitle: 'גרפים: התקדמות והשוואה', hcFiltersCharts: 'מסננים וגרפים', hcView: 'גרף', hcProgress: 'התקדמות', hcCompare: 'השוואה', hcMetric: 'להציג', hcGroup: 'נקודה אחת לכל', hcSplit: 'קווים', hcBy: 'להשוות לפי',
   m_pace: 'קצב', m_speed: 'מהירות', m_distance: 'מרחק (סה״כ)', m_avgDistance: 'מרחק (ממוצע)', m_time: 'זמן (סה״כ)', m_kcal: 'אנרגיה (סה״כ)', m_count: 'מספר אימונים',
   b_workout: 'אימון', b_week: 'שבוע', b_month: 'חודש', b_year: 'שנה', sp_none: 'קו אחד', sp_kind: 'הליכה וריצה', sp_tag: 'כל תגית',

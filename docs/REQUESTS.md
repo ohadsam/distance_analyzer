@@ -123,6 +123,7 @@ Status: ✅ shipped (version) · 🟡 partly (what is missing) · ⛔ not possib
 | 105 | Global search over capabilities and things saved by the user | ✅ 0.29.0 |
 | 106 | Rewrite the exercise-animation production prompt as a hybrid rig + deterministic rendering pipeline (after ChatGPT's feedback) | ✅ docs/prompts/ROUND16_EXERCISES_RIG_PROMPT.md (ROUND15 superseded) |
 | 107 | Integrate ChatGPT's exercise renders, improve what we can ourselves with the rig scripts, prompt for the rest | ✅ 0.30.0 (all 24 animated; docs/prompts/ROUND18_EXERCISES_REMAINING_PROMPT.md for the 8 weak ones) |
+| 114 | Charts: layers, several tags and filters, more cuts and breakdowns (interim points, kilometre splits) | ✅ 0.38.0 |
 | 113 | Charts in All workouts: comparisons of workouts and a continuous progress line by distance, pace and other numbers, years, tags and several filters | ✅ 0.37.0 |
 | 112 | Wear OS support: install on a watch, start activities from it, record offline and sync to the phone automatically | ✅ 0.35.0 (code + CI; needs a real watch to verify) |
 | 111 | Sitting reminders in the day with configurable intervals and "remind me in ..." inside the reminder | ✅ 0.34.0 (Android background: needs a phone to verify) |

@@ -34,7 +34,7 @@ function fakeFootsteps(gap) {
 async function seed(page, rows) {
   await page.evaluate(async (list) => {
     const S = await import('./js/store.js');
-    for (const r of list) { const start = Date.now() - r.daysAgo * 86400000 - 3600000 * 2; await S.saveWorkout({ kind: r.kind || 'run', startedAt: start, endedAt: start + r.min * 61000, pausedMs: 0, pausedAt: 0, distanceM: r.km * 1000, movingMs: r.min * 60000, splits: [], points: [], ...(r.tags ? { tags: r.tags } : {}) }); if (r.weather) await S.updateWorkout(start, { weather: r.weather }); }
+    for (const r of list) { const start = Date.now() - r.daysAgo * 86400000 - 3600000 * 2; await S.saveWorkout({ kind: r.kind || 'run', startedAt: start, endedAt: start + r.min * 61000, pausedMs: 0, pausedAt: 0, distanceM: r.km * 1000, movingMs: r.min * 60000, splits: r.splits || [], points: [], ...(r.tags ? { tags: r.tags } : {}), ...(r.marks ? { marks: r.marks } : {}) }); if (r.weather) await S.updateWorkout(start, { weather: r.weather }); }
   }, rows);
 }
 const weeks = (n, per = 3) => Array.from({ length: n * per }, (_, i) => ({ daysAgo: 8 + Math.floor(i / per) * 7 + (i % per) * 2, km: 5, min: 30 }));
@@ -706,6 +706,34 @@ await step('history charts: progress lines (by metric, period and tag) and compa
     await page.selectOption('#hc-view', 'compare'); await page.selectOption('#hc-by', 'tag'); await page.waitForSelector('.hcchart[data-bars="3"]'); assert.equal(await page.locator('#hc-rows .row').count(), 3); await page.locator('.hcchart .hit').nth(1).click(); assert.match(await page.textContent('#hc-info'), /\d/);
     await page.selectOption('#hc-by', 'workout'); await page.waitForSelector('.hcchart[data-bars="12"]'); await page.selectOption('#hc-by', 'band'); await page.waitForSelector('.hcchart[data-bars]');
     assert.deepEqual(await axeViolations(page), [], `compare axe ${lang}`); if (lang === 'en') await shot(page, 'history-charts-en'); assert.deepEqual(errors, []);
+  }
+});
+await step('history charts, more cuts: layers (several numbers), time of day / weekday / weather lines, kilometre profile, one workout cut up, tag modes and the free filters (en, he)', async () => {
+  for (const [lang, width] of [['en', 390], ['he', 320]]) {
+    const { page, errors } = await newPage({ lang, width }); await page.goto(base);
+    await page.evaluate(() => localStorage.setItem('da.tagList', JSON.stringify([{ id: 'tfr', name: 'With a friend' }, { id: 'tal', name: 'Alone' }])));
+    const kmSplits = (n, base) => Array.from({ length: n }, (_, i) => ({ km: i + 1, atMs: Math.round((i + 1) * base * 1000 - i * i * 1500) }));
+    const rows = []; for (let i = 0; i < 16; i++) rows.push({ daysAgo: 3 + i * 9, km: 4 + (i % 4), min: (4 + (i % 4)) * 5.8, kind: 'run', tags: i % 4 === 3 ? ['tfr', 'tal'] : i % 2 ? ['tal'] : ['tfr'], splits: kmSplits(4 + (i % 4), 340 - i), weather: i % 5 === 0 ? { tempC: 33, cond: 'clear' } : undefined, marks: i === 15 ? [{ n: 1, lat: 32, lon: 34.8, t: 1, distM: 1500, movingMs: 500000, elapsedMs: 505000, paceSec: 333, kcal: 90 }, { n: 2, lat: 32.01, lon: 34.8, t: 2, distM: 3000, movingMs: 990000, elapsedMs: 1000000, paceSec: 330, kcal: 175 }] : undefined });
+    await seed(page, rows); await page.goto(base + '#/history'); await page.waitForSelector('.item'); const total = await page.locator('.item').count();
+    await page.click('#hist-filter-fold summary'); await page.waitForSelector('#hc-info');
+    await page.selectOption('#hc-metric2', 'distance'); await page.selectOption('#hc-metric3', 'count'); await page.waitForSelector('.hcchart[data-lines="3"]'); assert.equal(await page.locator('#hc-legend .lg').count(), 3, 'three layers, three lines'); assert.ok(await page.locator('#hc-legend small').count() >= 3, 'each layer shows its own range'); assert.deepEqual(await axeViolations(page), [], `layers axe ${lang}`);
+    await page.selectOption('#hc-metric2', ''); await page.selectOption('#hc-metric3', ''); await page.selectOption('#hc-bucket', 'workout');
+    for (const split of ['daypart', 'weekday', 'weather', 'band', 'kind', 'tag']) { await page.selectOption('#hc-split', split); await page.waitForSelector('.hcchart[data-lines]'); assert.ok((await page.locator('.hcchart .line').count()) >= 1, `lines by ${split}`); }
+    await page.selectOption('#hc-view', 'compare'); for (const by of ['daypart', 'weekday', 'weather']) { await page.selectOption('#hc-by', by); await page.waitForSelector('.hcchart[data-bars]'); assert.ok((await page.locator('#hc-rows .row').count()) >= 1, `bars by ${by}`); }
+    await page.selectOption('#hc-view', 'km'); await page.waitForSelector('#hc-best'); assert.ok(await page.locator('#hc-trend').count() === 1 && (await page.locator('.hcchart .line').count()) >= 1, 'the kilometre profile, the fastest kilometre and the split trend'); await page.locator('.hcchart .hit').nth(1).click(); assert.match(await page.textContent('#hc-info'), /\d:\d\d/);
+    await page.selectOption('#hc-kmsplit', 'tag'); await page.waitForSelector('.hcchart[data-lines="2"]'); assert.deepEqual(await axeViolations(page), [], `km axe ${lang}`);
+    await page.selectOption('#hc-view', 'workout'); await page.waitForSelector('#hc-wk'); assert.ok(await page.locator('#hc-wk option').count() >= 10); assert.ok(await page.locator('.hcchart[data-bars] .bar').count() >= 4, 'a bar per kilometre');
+    await page.selectOption('#hc-wk', { index: await page.locator('#hc-wk option').count() - 1 }); await page.waitForSelector('#hc-segments'); assert.equal(await page.locator('#hc-segments tbody tr').count(), 2, 'the stretches between the interim points of the oldest workout'); assert.deepEqual(await axeViolations(page), [], `workout axe ${lang}`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no horizontal scroll ${lang}`);
+    // tag modes and the free filters change the list and the charts together
+    await page.click('#hist-tags [data-tag="tfr"]'); const anyOf = await page.locator('.item').count(); await page.click('#hist-tags [data-tag="tal"]'); const both = await page.locator('.item').count(); assert.ok(both >= anyOf, 'any of the two tags');
+    await page.selectOption('#hf-tagmode', 'all'); const all = await page.locator('.item').count(); assert.ok(all > 0 && all < both, 'only the workouts with both tags'); await page.selectOption('#hf-tagmode', 'none'); assert.ok((await page.locator('.item').count()) + both === total || (await page.locator('.item').count()) < total, 'the workouts with neither');
+    await page.selectOption('#hf-tagmode', 'any'); await page.click('#hist-tags [data-tag="tfr"]'); await page.click('#hist-tags [data-tag="tal"]'); assert.equal(await page.locator('.item').count(), total);
+    await page.fill('#hf-min', '6'); await page.press('#hf-min', 'Tab'); const big = await page.locator('.item').count(); assert.ok(big > 0 && big < total, 'at least 6 km'); await page.fill('#hf-min', ''); await page.press('#hf-min', 'Tab');
+    await page.fill('#hf-max', '4.5'); await page.press('#hf-max', 'Tab'); assert.ok((await page.locator('.item').count()) < total, 'at most 4.5 km'); await page.fill('#hf-max', ''); await page.press('#hf-max', 'Tab');
+    await page.selectOption('#hf-weather', 'hot'); const hot = await page.locator('.item').count(); assert.ok(hot > 0 && hot < total, 'the hot ones'); await page.selectOption('#hf-weather', '');
+    const d = new Date(Date.now() - 40 * 86400000), iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; await page.fill('#hf-from', iso); await page.press('#hf-from', 'Tab'); const recent = await page.locator('.item').count(); assert.ok(recent > 0 && recent < total, 'since 40 days ago'); await page.fill('#hf-to', iso); await page.press('#hf-to', 'Tab'); assert.equal(await page.locator('.item').count(), 0, 'from and to the same day: nothing');
+    assert.match(await page.textContent('#hist-filter-fold summary'), /\(\d\)/, 'the folded filters count what is on'); assert.deepEqual(await axeViolations(page), [], `filters axe ${lang}`); assert.deepEqual(errors, []);
   }
 });
 await step('interactive map: wheel and pinch zoom, drag, find an address, measure, a distance marker every km (map screen and the full-screen map), tiles only with the opt-in', async () => {

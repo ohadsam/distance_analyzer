@@ -45,3 +45,34 @@ test('filters shared with the list: distance range and year', () => {
   assert.deepEqual(yearsOf(rows), [2026, 2025]); assert.ok(inYear(rows[0], '2025') && !inYear(rows[0], 2026) && inYear(rows[0], ''));
   assert.deepEqual(splitRows(rows, 'none')[0].rows.length, 6);
 });
+
+import { tagMatch, inRange, daypartOf, progressLayers, kmPaces, kmProfile, splitTrend, breakdown, MAX_LINES } from '../../web/js/trends.js';
+const withSplits = (start, secs, extra = {}) => { let at = 0; return w(start, secs.length, secs.reduce((a, b) => a + b, 0) / 60, { splits: secs.map((s, i) => ({ km: i + 1, atMs: (at += s * 1000) })), ...extra }); };
+test('tag modes: any / all / none of the chosen tags, "no tag" counts as a tag', () => {
+  const a = { tags: ['x', 'y'] }, b = { tags: ['x'] }, c = {};
+  assert.deepEqual([a, b, c].map((r) => tagMatch(r, ['x', 'y'], 'any')), [true, true, false]); assert.deepEqual([a, b, c].map((r) => tagMatch(r, ['x', 'y'], 'all')), [true, false, false]);
+  assert.deepEqual([a, b, c].map((r) => tagMatch(r, ['y'], 'none')), [false, true, true]); assert.deepEqual([a, b, c].map((r) => tagMatch(r, [NONE], 'any')), [false, false, true]); assert.ok(tagMatch(a, [], 'all'));
+});
+test('free filters: dates (end day included), distance in km, weather; and the time of day', () => {
+  const r = w(day(2026, 5, 10, 7), 5, 30, { weather: { tempC: 30, cond: 'clear' } });
+  assert.ok(inRange(r, {}) && inRange(r, { from: '2026-06-10', to: '2026-06-10' }) && !inRange(r, { from: '2026-06-11' }) && !inRange(r, { to: '2026-06-09' }));
+  assert.ok(inRange(r, { minKm: '5', maxKm: '5' }) && !inRange(r, { minKm: '5.1' }) && !inRange(r, { maxKm: '4.9' }) && inRange(r, { minKm: 'abc' }), 'a bad number is ignored');
+  assert.ok(inRange(r, { weather: 'hot' }) && !inRange(r, { weather: 'cold' }));
+  assert.deepEqual([4, 5, 11, 12, 16, 17, 20, 21, 23].map((h) => daypartOf(day(2026, 0, 1, h))), ['night', 'morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening', 'night', 'night']);
+});
+test('more cuts: lines and bars by time of day, weekday, weather and distance range; several layers at once', () => {
+  const rs = [w(day(2026, 0, 5, 7), 5, 30), w(day(2026, 0, 6, 18), 5, 28, { weather: { tempC: 10, cond: 'clear' } }), w(day(2026, 0, 12, 7), 10, 55)];
+  assert.deepEqual(splitRows(rs, 'daypart').map((g) => [g.key, g.rows.length]), [['morning', 2], ['evening', 1]]); assert.deepEqual(splitRows(rs, 'weekday').map((g) => g.key), ['d1', 'd2']);
+  assert.deepEqual(splitRows(rs, 'weather').map((g) => g.key), ['cool']); assert.deepEqual(splitRows(rs, 'band').map((g) => [g.key, g.rows.length]), [['b1', 2], ['b2', 1]]);
+  assert.deepEqual(groups(rs, 'weekday', { metric: 'count' }).map((g) => [g.key, g.value]), [['d1', 2], ['d2', 1]]);
+  const L = progressLayers(rs, { metrics: ['pace', 'distance', 'pace', 'count', 'kcal'], bucket: 'month' }); assert.deepEqual(L.map((s) => s.metric), ['pace', 'distance', 'count'], 'a metric once, at most three');
+  const many = progressLayers(rs, { metrics: ['pace', 'distance', 'count'], split: 'weekday', bucket: 'workout' }); assert.ok(many.length <= MAX_LINES);
+});
+test('kilometres: pace of each full kilometre, the average per kilometre number, negative splits, and one workout cut up', () => {
+  const a = withSplits(day(2026, 0, 5), [330, 320, 310, 300]), b = withSplits(day(2026, 0, 7), [340, 330, 320, 310, 305]), c = withSplits(day(2026, 0, 9), [300, 310, 320, 330]);
+  assert.deepEqual(kmPaces(a).map((k) => k.sec), [330, 320, 310, 300]); assert.deepEqual(kmPaces(w(1, 2, 12)), [], 'no splits: nothing'); assert.deepEqual(kmPaces(withSplits(1, [5, 4000])), [], 'implausible kilometres are dropped');
+  const p = kmProfile([a, b, c], 'none')[0].points; assert.deepEqual(p.map((x) => x.x), [1, 2, 3, 4, 5]); assert.equal(Math.round(p[0].value), 323); assert.deepEqual(p.map((x) => x.n), [3, 3, 3, 3, 1]);
+  const t = splitTrend([a, b, c]); assert.equal(t.n, 3); assert.equal(t.negative, 2, 'two of the three were faster in the second half'); assert.ok(t.avgDelta < 0);
+  const mk = [{ n: 1, lat: 32, lon: 34, t: 1, distM: 1000, movingMs: 300000, elapsedMs: 300000, paceSec: 300, kcal: 50 }, { n: 2, lat: 32, lon: 34, t: 2, distM: 2500, movingMs: 780000, elapsedMs: 780000, paceSec: 312, kcal: 130 }];
+  const bd = breakdown({ ...a, marks: mk }); assert.equal(bd.km.length, 4); assert.deepEqual(bd.segments.map((s) => [s.segM, s.segPaceSec]), [[1000, 300], [1500, 320]]); assert.deepEqual(breakdown(w(1, 1, 6)).segments, []);
+});

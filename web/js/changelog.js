@@ -1,5 +1,8 @@
 // "What is new", in the app's two languages: user-facing bullets only, newest first. docs/CHANGELOG.md is the developer copy (a unit test keeps the two in step).
 export const CHANGES = [
+  { v: '0.38.0',
+    en: ['Charts with layers: show up to three numbers together, and cut the lines by tag, time of day, weekday, weather or distance range.', 'New views: the average pace of every kilometre, and one workout cut up into its kilometres and interim points. More filters: dates, distance range, weather, and any / all / none of the tags.'],
+    he: ['גרפים בשכבות: עד שלושה נתונים יחד, וחיתוך הקווים לפי תגית, שעות היום, יום בשבוע, מזג אוויר או טווח מרחק.', 'תצוגות חדשות: הקצב הממוצע של כל קילומטר, ואימון אחד מחולק לקילומטרים ולנקודות ביניים. עוד מסננים: תאריכים, טווח מרחק, מזג אוויר ואחת / כל / אף אחת מהתגיות.'] },
   { v: '0.37.0',
     en: ['All workouts has charts: your progress over time (pace, distance, time, energy...) per workout, week, month or year, a line per tag, and bars that compare tags, years or distance ranges.', 'New filters for the list and the charts: year, walk or run, and distance range.'],
     he: ['בכל האימונים יש גרפים: ההתקדמות שלכם לאורך זמן (קצב, מרחק, זמן, אנרגיה...) לפי אימון, שבוע, חודש או שנה, קו לכל תגית, ועמודות להשוואה בין תגיות, שנים וטווחי מרחק.', 'מסננים חדשים לרשימה ולגרפים: שנה, הליכה או ריצה וטווח מרחק.'] },

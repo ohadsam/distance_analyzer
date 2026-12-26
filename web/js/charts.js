@@ -55,19 +55,22 @@ export function lineChart(values, { w = 300, h = 90, onPick, labels, sel, title 
 
 /**
  * Several lines over time (the History progress chart). series: [{ points: [{ x (ms), y }] }], line i is drawn in style `s<i>` (colour AND dash pattern, so colour is not the only cue).
- * opts: { w, h, invert (smaller y is drawn higher: a pace), fmtY (axis text), xLabels: [{ x, text }], onPick(i), labels (one text per column), title }.
+ * opts: { w, h, invert (smaller y is drawn higher: a pace), layers (every line has its own scale, set `invert` per series; no y numbers), fmtY (axis text), xLabels: [{ x, text }], onPick(i), labels (one text per column), title }.
  * The columns are the distinct x values, so a tap or key press picks "that day / week / month" for every line at once; `svg.columns` lists them.
  */
-export function multiLine(series, { w = 320, h = 170, invert = false, fmtY = (v) => String(Math.round(v)), xLabels = [], onPick, labels, title } = {}) {
+export function multiLine(series, { w = 320, h = 170, invert = false, layers = false, fmtY = (v) => String(Math.round(v)), xLabels = [], onPick, labels, title } = {}) {
   const svg = mk('svg', { viewBox: `0 0 ${w} ${h}`, class: 'chart multi', 'aria-hidden': 'true', focusable: 'false' }), dots = [];
   const all = series.flatMap((s) => s.points); if (!all.length) return svg;
   const padL = 40, padR = 10, top = 10, base = h - 20, xs = [...new Set(all.map((p) => p.x))].sort((a, b) => a - b);
   const x0 = xs[0], x1 = xs[xs.length - 1] || x0 + 1, ys = all.map((p) => p.y), lo0 = Math.min(...ys), hi0 = Math.max(...ys), room = (hi0 - lo0) * 0.1 || Math.abs(hi0) * 0.1 || 1, lo = lo0 - room, hi = hi0 + room;
-  const px = (x) => (x1 === x0 ? (padL + w - padR) / 2 : padL + ((x - x0) / (x1 - x0)) * (w - padL - padR)), py = (y) => (invert ? top + ((y - lo) / (hi - lo)) * (base - top) : base - ((y - lo) / (hi - lo)) * (base - top));
-  for (const f of [0, 0.5, 1]) { const y = top + f * (base - top); mk('line', { x1: padL, x2: w - padR, y1: y.toFixed(1), y2: y.toFixed(1), class: f === 1 ? 'axis' : 'grid' }, svg); const v = invert ? lo + f * (hi - lo) : hi - f * (hi - lo); mk('text', { x: padL - 4, y: (y + 3).toFixed(1), class: 'lbl', 'text-anchor': 'end' }, svg).textContent = fmtY(v); }
+  const px = (x) => (x1 === x0 ? (padL + w - padR) / 2 : padL + ((x - x0) / (x1 - x0)) * (w - padL - padR));
+  // one scale for all lines, or (layers: several different numbers) a scale of its own for every line, each between its lowest and highest value
+  const own = series.map((s) => { if (!layers) return { lo, hi, inv: invert }; const v = s.points.map((p) => p.y), l = Math.min(...v), hh = Math.max(...v), rm = (hh - l) * 0.1 || Math.abs(hh) * 0.1 || 1; return { lo: l - rm, hi: hh + rm, inv: !!s.invert }; });
+  const pyOf = (sc) => (y) => (sc.inv ? top + ((y - sc.lo) / (sc.hi - sc.lo)) * (base - top) : base - ((y - sc.lo) / (sc.hi - sc.lo)) * (base - top));
+  for (const f of [0, 0.5, 1]) { const y = top + f * (base - top); mk('line', { x1: padL, x2: w - padR, y1: y.toFixed(1), y2: y.toFixed(1), class: f === 1 ? 'axis' : 'grid' }, svg); if (layers) continue; const v = invert ? lo + f * (hi - lo) : hi - f * (hi - lo); mk('text', { x: padL - 4, y: (y + 3).toFixed(1), class: 'lbl', 'text-anchor': 'end' }, svg).textContent = fmtY(v); }
   for (const l of xLabels) mk('text', { x: px(l.x).toFixed(1), y: h - 5, class: 'lbl', 'text-anchor': l.x === x0 && xLabels.length > 1 ? 'start' : l.x === x1 && xLabels.length > 1 ? 'end' : 'middle' }, svg).textContent = l.text;
   series.forEach((s, i) => {
-    const pts = s.points.map((p) => [px(p.x), py(p.y)]);
+    const py = pyOf(own[i]), pts = s.points.map((p) => [px(p.x), py(p.y)]);
     if (pts.length > 1) mk('polyline', { pathLength: 1, points: pts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '), class: `line s${i % 6}` }, svg);
     pts.forEach((p, k) => dots.push({ x: s.points[k].x, el: mk('circle', { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: pts.length > 60 ? 2.5 : 4, class: `dot s${i % 6}`, idx: Math.min(k, 30) }, svg) }));
   });
