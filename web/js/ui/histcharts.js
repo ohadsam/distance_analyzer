@@ -7,6 +7,7 @@ import { getJson, setJson, getNum } from '../store.js';
 import { multiLine, barChart, legendSwatch } from '../charts.js';
 import { METRICS, BUCKETS, SPLITS, BY, MAX_LAYERS, progressLayers, groups, change, kmProfile, kmPaces, splitTrend, breakdown } from '../trends.js';
 import { loadTags } from './tags.js';
+import { weatherBucket } from '../stats.js';
 import { NONE } from '../tags.js';
 import { fmtPace, fmtPaceUnit, fmtClock, fmtKm, bucketLabel } from '../format.js';
 
@@ -54,6 +55,10 @@ export function historyCharts() {
   };
 
   function render() {
+    const focusId = document.activeElement?.id; // a changed select is rebuilt: keep the keyboard where it was
+    renderNow(); if (focusId?.startsWith('hc-')) document.getElementById(focusId)?.focus();
+  }
+  function renderNow() {
     dirty = false; const S = load(), weightKg = getNum('weight', 70, 30, 250), present = loadTags().map((x) => x.id).filter((id) => rows.some((w) => w.tags?.includes(id)));
     const tagIds = tagsChosen.length ? tagsChosen.filter((id) => id !== NONE) : present;
     const mOpts = METRICS.map((m) => [m, t(`m_${m}`)]), layerOpts = [['', t('hcNoLayer')], ...mOpts], splitOpts = (list) => list.map((s) => [s, t(`sp_${s}`)]);
@@ -66,21 +71,24 @@ export function historyCharts() {
     if (S.view === 'progress') drawProgress(out, S, tagIds, weightKg); else if (S.view === 'compare') drawCompare(out, S, tagIds, weightKg); else if (S.view === 'km') drawKm(out, S, tagIds); else drawWorkout(out);
   }
 
+  /** A note when the weather cut leaves workouts out because they have no weather recorded. */
+  const noWeather = (on) => { const n = on ? rows.filter((w) => weatherBucket(w.weather) === 'none').length : 0; return n ? h('p', { class: 'note', id: 'hc-noweather' }, t('hcNoWeather', { n })) : null; };
+
   function drawProgress(out, S, tagIds, weightKg) {
     const metrics = [S.metric, S.metric2, S.metric3].filter(Boolean), layered = new Set(metrics).size > 1;
     const series = progressLayers(rows, { metrics, bucket: S.bucket, split: S.split, tagIds, weightKg });
     if (!series.length) { setChildren(out, h('p', { class: 'note', id: 'hc-none' }, t('hcNone'))); return; }
     const label = (s) => (layered ? `${t(`m_${s.metric}`)}${S.split === 'none' ? '' : ` · ${nameOf(s.key)}`}` : nameOf(s.key));
-    const xs = [...new Set(series.flatMap((s) => s.points.map((p) => p.t)))].sort((a, b) => a - b), at = (s, x) => s.points.find((p) => p.t === x);
+    const xs = [...new Set(series.flatMap((s) => s.points.map((p) => p.t)))].sort((a, b) => a - b), look = new Map(series.map((s) => [s, new Map(s.points.map((p) => [p.t, p]))])), at = (s, x) => look.get(s).get(x);
     const colText = (x) => `${dateLabel(x, S.bucket)}: ${series.map((s) => { const p = at(s, x); return p ? `${series.length > 1 ? `${label(s)} ` : ''}${fmtMetric(s.metric, p.value)}${S.bucket === 'workout' ? '' : ` (${p.n})`}` : null; }).filter(Boolean).join(' · ')}`;
     const info = h('p', { class: 'note pickinfo', id: 'hc-info', role: 'status' }, t('hcTapHint')), mid = xs.length > 2 ? [xs[Math.floor(xs.length / 2)]] : [];
     const svg = multiLine(series.map((s) => ({ points: s.points.map((p) => ({ x: p.t, y: p.value })), invert: s.metric === 'pace' })), { layers: layered, invert: !layered && metrics[0] === 'pace', fmtY: (v) => axisText(metrics[0], v),
-      xLabels: [xs[0], ...mid, xs[xs.length - 1]].filter((x, i, a) => a.indexOf(x) === i).map((x) => ({ x, text: dateLabel(x, S.bucket) })), onPick: (i) => { info.textContent = colText(xs[i]); }, labels: xs.map(colText), title: t('hcProgress') });
+      xLabels: [xs[0], ...mid, xs[xs.length - 1]].filter((x, i, a) => a.indexOf(x) === i).map((x) => ({ x, text: dateLabel(x, S.bucket) })), onPick: (i) => { info.textContent = colText(xs[i]); }, labels: xs.length <= 60 ? xs.map(colText) : undefined, title: t('hcProgress') });
     const range = (s) => { const v = s.points.map((p) => p.value); return `${fmtMetric(s.metric, Math.min(...v))} – ${fmtMetric(s.metric, Math.max(...v))}`; };
     const legend = series.length > 1 ? h('div', { class: 'hclegend', id: 'hc-legend' }, series.map((s, i) => h('span', { class: 'lg' }, legendSwatch(i), label(s), layered ? h('small', { class: 'note' }, ` (${range(s)})`) : null))) : null;
     const changes = series.map((s) => { const c = change(s.points); return c ? h('p', { class: 'hcchange', 'data-series': s.key }, series.length > 1 ? h('b', null, `${label(s)}: `) : null, t('hcChange', { from: fmtMetric(s.metric, c.from), to: fmtMetric(s.metric, c.to), delta: signed(s.metric, c.delta) }), s.metric === 'pace' && c.delta !== 0 ? ` ${t(c.delta < 0 ? 'hcFaster' : 'hcSlower')}` : '') : null; });
     const cols = xs.slice(-60), table = h('details', { class: 'fold' }, h('summary', null, t('hcNumbers')), tableOf('hc-table', t('hcNumbers'), [t('hcDate'), ...series.map(label)], cols.map((x) => [dateLabel(x, S.bucket), ...series.map((s) => { const p = at(s, x); return p ? fmtMetric(s.metric, p.value) : '–'; })])));
-    setChildren(out, h('div', { class: 'hcchart', 'data-lines': String(series.length) }, svg), layered ? h('p', { class: 'note' }, t('hcLayerHint')) : metrics[0] === 'pace' ? h('p', { class: 'note' }, t('hcPaceHint')) : null, legend, info, changes, table);
+    setChildren(out, h('div', { class: 'hcchart', 'data-lines': String(series.length) }, svg), series.limited ? h('p', { class: 'note', id: 'hc-limited' }, t('hcLimited', { n: series.length })) : null, noWeather(S.split === 'weather'), layered ? h('p', { class: 'note' }, t('hcLayerHint')) : metrics[0] === 'pace' ? h('p', { class: 'note' }, t('hcPaceHint')) : null, legend, info, changes, table);
   }
 
   function drawCompare(out, S, tagIds, weightKg) {
@@ -92,19 +100,19 @@ export function historyCharts() {
     const info = h('p', { class: 'note pickinfo', id: 'hc-info', role: 'status' }, t('hcTapHint'));
     const bars = g.map((x) => ({ v: S.metric === 'pace' ? 3600 / x.value : x.value, label: short(x) })); // a taller bar is always "more" or "faster": a pace is drawn as the speed it means
     const svg = barChart(bars, { w: 320, h: 130, onPick: (i) => { info.textContent = line(g[i]); }, labels: g.map(line), title: t('hcCompare') });
-    setChildren(out, h('div', { class: 'hcchart', 'data-bars': String(g.length) }, svg), info, h('div', { class: 'rows', id: 'hc-rows' }, g.map((x) => h('div', { class: 'row' }, h('span', null, full(x)), h('b', null, `${fmtMetric(S.metric, x.value)}${S.by === 'workout' ? '' : ` · ${t('hcN', { n: x.n })}`}`)))));
+    setChildren(out, h('div', { class: 'hcchart', 'data-bars': String(g.length) }, svg), noWeather(S.by === 'weather'), info, h('div', { class: 'rows', id: 'hc-rows' }, g.map((x) => h('div', { class: 'row' }, h('span', null, full(x)), h('b', null, `${fmtMetric(S.metric, x.value)}${S.by === 'workout' ? '' : ` · ${t('hcN', { n: x.n })}`}`)))));
   }
 
   function drawKm(out, S, tagIds) {
     const series = kmProfile(rows, S.kmSplit, tagIds);
     if (!series.length) { setChildren(out, h('p', { class: 'note', id: 'hc-none' }, t('hcNoKm'))); return; }
-    const xs = [...new Set(series.flatMap((s) => s.points.map((p) => p.x)))].sort((a, b) => a - b), at = (s, x) => s.points.find((p) => p.x === x);
+    const xs = [...new Set(series.flatMap((s) => s.points.map((p) => p.x)))].sort((a, b) => a - b), look = new Map(series.map((s) => [s, new Map(s.points.map((p) => [p.x, p]))])), at = (s, x) => look.get(s).get(x);
     const colText = (x) => `${t('hcKmN', { n: x })}: ${series.map((s) => { const p = at(s, x); return p ? `${series.length > 1 ? `${nameOf(s.key)} ` : ''}${fmtPaceUnit(p.value)} (${t('hcN', { n: p.n })})` : null; }).filter(Boolean).join(' · ')}`;
     const info = h('p', { class: 'note pickinfo', id: 'hc-info', role: 'status' }, t('hcTapHint')), step = Math.max(1, Math.ceil(xs.length / 6));
-    const svg = multiLine(series.map((s) => ({ points: s.points.map((p) => ({ x: p.x, y: p.value })), invert: true })), { invert: true, fmtY: fmtPace, xLabels: xs.filter((x, i) => i % step === 0).map((x) => ({ x, text: String(x) })), onPick: (i) => { info.textContent = colText(xs[i]); }, labels: xs.map(colText), title: t('hv_km') });
+    const svg = multiLine(series.map((s) => ({ points: s.points.map((p) => ({ x: p.x, y: p.value })), invert: true })), { invert: true, fmtY: fmtPace, xLabels: xs.filter((x, i) => i % step === 0).map((x) => ({ x, text: String(x) })), onPick: (i) => { info.textContent = colText(xs[i]); }, labels: xs.length <= 60 ? xs.map(colText) : undefined, title: t('hv_km') });
     let best = null; for (const w of rows) for (const k of kmPaces(w)) if (!best || k.sec < best.sec) best = { ...k, w };
     const tr = splitTrend(rows), legend = series.length > 1 ? h('div', { class: 'hclegend', id: 'hc-legend' }, series.map((s, i) => h('span', { class: 'lg' }, legendSwatch(i), nameOf(s.key)))) : null;
-    setChildren(out, h('div', { class: 'hcchart', 'data-lines': String(series.length) }, svg), h('p', { class: 'note' }, t('hcPaceHint')), legend, info,
+    setChildren(out, h('div', { class: 'hcchart', 'data-lines': String(series.length) }, svg), noWeather(S.kmSplit === 'weather'), h('p', { class: 'note' }, t('hcPaceHint')), legend, info,
       best ? h('p', { class: 'hcchange', id: 'hc-best' }, t('hcBestKm', { pace: fmtPaceUnit(best.sec), km: best.km, date: dateLabel(best.w.startedAt, 'workout') })) : null,
       tr.n ? h('p', { class: 'hcchange', id: 'hc-trend' }, t('hcSplitTrend', { neg: tr.negative, n: tr.n, d: `${tr.avgDelta < 0 ? '−' : '+'}${fmtPace(Math.abs(tr.avgDelta))}` })) : null,
       h('details', { class: 'fold' }, h('summary', null, t('hcNumbers')), tableOf('hc-table', t('hcNumbers'), [t('hcKm'), ...series.map((s) => nameOf(s.key))], xs.map((x) => [String(x), ...series.map((s) => { const p = at(s, x); return p ? `${fmtPaceUnit(p.value)} · ${p.n}` : '–'; })]))));

@@ -76,3 +76,11 @@ test('kilometres: pace of each full kilometre, the average per kilometre number,
   const mk = [{ n: 1, lat: 32, lon: 34, t: 1, distM: 1000, movingMs: 300000, elapsedMs: 300000, paceSec: 300, kcal: 50 }, { n: 2, lat: 32, lon: 34, t: 2, distM: 2500, movingMs: 780000, elapsedMs: 780000, paceSec: 312, kcal: 130 }];
   const bd = breakdown({ ...a, marks: mk }); assert.equal(bd.km.length, 4); assert.deepEqual(bd.segments.map((s) => [s.segM, s.segPaceSec]), [[1000, 300], [1500, 320]]); assert.deepEqual(breakdown(w(1, 1, 6)).segments, []);
 });
+
+test('too many lines: the groups with the most workouts stay and the result says it was limited; the end date is a calendar day', () => {
+  const many = []; for (let d = 0; d < 7; d++) for (let k = 0; k < d + 1; k++) many.push(w(day(2026, 0, 4 + d, 8) + k * 3600000, 5, 30)); // 7 weekdays, 1..7 workouts
+  const one = progressLayers(many, { metrics: ['pace'], split: 'weekday', bucket: 'workout' }); assert.equal(one.length, 7); assert.ok(!one.limited, 'seven days fit the eight styles');
+  const three = progressLayers(many, { metrics: ['pace', 'distance', 'count'], split: 'weekday', bucket: 'workout' }); assert.equal(three.length, 6, 'two lines per layer'); assert.ok(three.limited);
+  assert.ok(three.filter((s) => s.metric === 'pace').every((s) => ['d5', 'd6'].includes(s.key)));
+  assert.ok(inRange(w(new Date(2026, 9, 24, 23, 30).getTime(), 5, 30), { to: '2026-10-24' }) && !inRange(w(new Date(2026, 9, 25, 0, 30).getTime(), 5, 30), { to: '2026-10-24' }));
+});

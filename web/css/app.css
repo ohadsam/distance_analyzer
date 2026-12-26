@@ -385,3 +385,8 @@ html[data-calm="1"] .pbar.indeterminate .pbtrack i, html[data-calm="1"] .pbar .p
 .hcchange { margin-block: 2px; } .pickinfo { min-block-size: 1.4em; }
 #hist-filters { margin-block: 6px; } .hcctl select { max-inline-size: 100%; }
 #hist-filters .chip { align-self: end; justify-self: start; }
+
+/* lines 7 and 8 of a chart */
+.chart .s6 { stroke: var(--text); fill: var(--text); } .chart .s7 { stroke: var(--muted); fill: var(--muted); } .lgsw .s6 { stroke: var(--text); } .lgsw .s7 { stroke: var(--muted); }
+.chart.multi .line.s6 { stroke-dasharray: 0.07 0.015 0.015 0.015 0.015 0.015; animation: none; stroke-dashoffset: 0; } .chart.multi .line.s7 { stroke-dasharray: 0.03 0.03; animation: none; stroke-dashoffset: 0; }
+.lgsw .line.s6 { stroke-dasharray: 8 2 2 2 2 2; } .lgsw .line.s7 { stroke-dasharray: 4 4; }

@@ -1,10 +1,11 @@
 # Changelog
 
 ## 0.38.0
-- **Layers**: the Progress chart can show up to three numbers at once (pace, distance, energy, count...); every layer has its own scale (the lines show the shape of the change) and the legend gives each layer's range; at most 6 lines in all.
+- **Layers**: the Progress chart can show up to three numbers at once (pace, distance, energy, count...); every layer has its own scale (the lines show the shape of the change) and the legend gives each layer's range; at most 8 lines in all (with more groups the ones with the most workouts stay, and a note says so).
 - **More cuts** for the lines (Progress) and the bars (Comparison): by **time of day** (morning, afternoon, evening, night), **day of the week**, **weather** and **distance range**, besides tag and walk / run.
 - **Kilometres view**: the average pace of kilometre 1, 2, 3... over the workouts that pass the filters (a line per tag / type / time of day...), the fastest kilometre, and how many workouts were faster in their second half; **One workout cut up**: pick a workout and see every kilometre as a bar and the stretches between its **interim finish points** (distance, pace, energy). Needs workouts recorded with kilometre splits.
 - **More filters** (list and charts alike, in the folded "Filters and charts"): from / to date, distance from / up to in km, weather, and how the chosen tags match (any of them, all of them, none of them); the section title counts what is on.
+- Review fixes: eight line styles (a week of days fits), a note when the lines were limited or when a weather cut leaves out workouts without weather, keyboard focus stays on the changed control, the labels of a long chart are built only when they can be used, the end date is a calendar day across a clock change.
 - Logic in `trends.js` (`tagMatch`, `inRange`, `daypartOf`, more `splitRows`, `progressLayers`, `kmPaces`, `kmProfile`, `splitTrend`, `breakdown`) with unit tests; `multiLine` got a per-line scale (`layers`). Tests: `trends.test.js`, an e2e step for layers, cuts, kilometres, one workout and the filters (he at 320 px and en, axe).
 
 ## 0.37.0

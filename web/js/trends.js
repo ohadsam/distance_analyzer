@@ -10,7 +10,7 @@ export const SPLITS = ['none', 'kind', 'tag', 'daypart', 'weekday', 'weather', '
 export const BY = ['workout', 'tag', 'kind', 'year', 'month', 'band', 'daypart', 'weekday', 'weather'];
 export const TAG_MODES = ['any', 'all', 'none'];
 export const DAYPARTS = ['morning', 'afternoon', 'evening', 'night'];
-export const MAX_KM = 42, MAX_LAYERS = 3, MAX_LINES = 6;
+export const MAX_KM = 42, MAX_LAYERS = 3, MAX_LINES = 8; // eight line styles exist (colour AND dash pattern): a week of days fits
 /** Distance ranges (metres, [from, to)). */
 export const BANDS = [[0, 3000], [3000, 7000], [7000, 15000], [15000, Infinity]];
 export const MAX_COMPARE = 12;
@@ -23,10 +23,12 @@ export function tagMatch(w, ids, mode = 'any') {
   return mode === 'all' ? ids.every(has) : mode === 'none' ? !ids.some(has) : ids.some(has);
 }
 /** Free filters of the History: dates ('YYYY-MM-DD', the end day included), distance in km, weather bucket. Empty = off. */
+/** Midnight that ends the 'YYYY-MM-DD' day, by the calendar (a 23 or 25 hour day on a clock change is still one day); NaN for a bad date. */
+const dayAfter = (iso) => { const [y, m, d] = String(iso).split('-').map(Number); return new Date(y, m - 1, d + 1).getTime(); };
 export function inRange(w, { from = '', to = '', minKm = '', maxKm = '', weather = '' } = {}) {
   const km = w.distanceM / 1000;
   if (from && w.startedAt < new Date(`${from}T00:00:00`).getTime()) return false;
-  if (to && w.startedAt >= new Date(`${to}T00:00:00`).getTime() + 86400000) return false;
+  if (to && w.startedAt >= dayAfter(to)) return false;
   if (minKm !== '' && Number.isFinite(Number(minKm)) && km < Number(minKm)) return false;
   if (maxKm !== '' && Number.isFinite(Number(maxKm)) && km > Number(maxKm)) return false;
   return !weather || weatherBucket(w.weather) === weather;
@@ -97,8 +99,12 @@ export function groups(rows, by, { metric = 'pace', tagIds = [], weightKg = 70 }
 
 /** Several numbers on one chart: one set of lines per metric (at most MAX_LAYERS metrics and MAX_LINES lines in all). Each line says which metric it is. */
 export function progressLayers(rows, { metrics = ['pace'], ...rest } = {}) {
-  const out = []; for (const metric of [...new Set(metrics)].slice(0, MAX_LAYERS)) for (const s of progress(rows, { ...rest, metric })) out.push({ ...s, metric });
-  return out.slice(0, MAX_LINES);
+  const list = [...new Set(metrics)].slice(0, MAX_LAYERS), per = Math.floor(MAX_LINES / list.length), out = []; let limited = false;
+  for (const metric of list) {
+    const lines = progress(rows, { ...rest, metric }), keep = lines.length > per ? new Set([...lines].sort((a, b) => b.points.reduce((s, p) => s + p.n, 0) - a.points.reduce((s, p) => s + p.n, 0)).slice(0, per)) : null;
+    if (keep) limited = true; for (const s of lines) if (!keep || keep.has(s)) out.push({ ...s, metric }); // too many groups for the styles: the ones with the most workouts stay
+  }
+  out.limited = limited; return out;
 }
 
 /** The pace (seconds per kilometre) of every full kilometre of a workout, from its kilometre splits (cumulative moving time); implausible values are left out. */
@@ -108,7 +114,8 @@ export function kmPaces(w) {
 }
 /** Average pace of kilometre 1, 2, 3... over the workouts (per line of the split): [{ key, points: [{ x: km, value, n }] }]. */
 export function kmProfile(rows, split = 'none', tagIds = []) {
-  return splitRows(rows, split, tagIds).map(({ key, rows: r }) => {
+  let lines = splitRows(rows, split, tagIds); if (lines.length > MAX_LINES) lines = [...lines].sort((a, b) => b.rows.length - a.rows.length).slice(0, MAX_LINES); // too many for the styles: the groups with the most workouts stay
+  return lines.map(({ key, rows: r }) => {
     const by = new Map(); for (const w of r) for (const k of kmPaces(w)) (by.get(k.km) || by.set(k.km, []).get(k.km)).push(k.sec);
     return { key, points: [...by].sort((a, b) => a[0] - b[0]).map(([x, a]) => ({ x, value: a.reduce((s, v) => s + v, 0) / a.length, n: a.length })) };
   }).filter((s) => s.points.length);

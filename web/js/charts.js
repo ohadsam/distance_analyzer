@@ -71,8 +71,8 @@ export function multiLine(series, { w = 320, h = 170, invert = false, layers = f
   for (const l of xLabels) mk('text', { x: px(l.x).toFixed(1), y: h - 5, class: 'lbl', 'text-anchor': l.x === x0 && xLabels.length > 1 ? 'start' : l.x === x1 && xLabels.length > 1 ? 'end' : 'middle' }, svg).textContent = l.text;
   series.forEach((s, i) => {
     const py = pyOf(own[i]), pts = s.points.map((p) => [px(p.x), py(p.y)]);
-    if (pts.length > 1) mk('polyline', { pathLength: 1, points: pts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '), class: `line s${i % 6}` }, svg);
-    pts.forEach((p, k) => dots.push({ x: s.points[k].x, el: mk('circle', { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: pts.length > 60 ? 2.5 : 4, class: `dot s${i % 6}`, idx: Math.min(k, 30) }, svg) }));
+    if (pts.length > 1) mk('polyline', { pathLength: 1, points: pts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '), class: `line s${i % 8}` }, svg);
+    pts.forEach((p, k) => dots.push({ x: s.points[k].x, el: mk('circle', { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: pts.length > 60 ? 2.5 : 4, class: `dot s${i % 8}`, idx: Math.min(k, 30) }, svg) }));
   });
   const mark = mk('line', { x1: 0, x2: 0, y1: top, y2: base, class: 'selline', visibility: 'hidden' }, svg);
   svg.columns = xs;
@@ -84,5 +84,5 @@ export function multiLine(series, { w = 320, h = 170, invert = false, layers = f
 
 /** The little line sample of a series, for the legend (same style class as the line). */
 export function legendSwatch(i) {
-  const svg = mk('svg', { viewBox: '0 0 28 8', class: 'lgsw', 'aria-hidden': 'true', focusable: 'false' }); mk('line', { x1: 2, x2: 26, y1: 4, y2: 4, class: `line s${i % 6}` }, svg); return svg;
+  const svg = mk('svg', { viewBox: '0 0 28 8', class: 'lgsw', 'aria-hidden': 'true', focusable: 'false' }); mk('line', { x1: 2, x2: 26, y1: 4, y2: 4, class: `line s${i % 8}` }, svg); return svg;
 }
