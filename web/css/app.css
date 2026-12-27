@@ -400,3 +400,6 @@ html[data-calm="1"] .pbar.indeterminate .pbtrack i, html[data-calm="1"] .pbar .p
 /* several chart panels */
 .hcpanel { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--outline); border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
 .hcpanel + .hcpanel { margin-block-start: 4px; } .hcphead { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .hcadd { display: flex; justify-content: center; margin-block-start: 4px; }
+
+/* a chart panel never grows past the screen: long option texts and tables scroll or wrap inside */
+.hcpanel, .hcout, .hcctl, .hcctl .fsel { min-inline-size: 0; max-inline-size: 100%; } .hcpanel select, .hcctl-wk select { max-inline-size: 100%; inline-size: 100%; text-overflow: ellipsis; }
