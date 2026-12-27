@@ -11,6 +11,7 @@ Run all: `npm run check && npm test && npm run e2e` (CI runs the same plus Andro
 
 ## Unit tests (tests/unit)
 - 0.36.0: e2e step `backup` now also taps "Send to a new phone" (browser file sharing stub and the Android bridge mock).
+- 0.38.1: e2e `history charts: several chart panels at once` (add, own settings, unique ids, remove, reload keeps them, max 4, axe, he 320 px and en) and a computed-style check that the folded header looks like a button with an arrow.
 - 0.38.0: `trends.test.js` (tag modes, free filters, time-of-day / weekday / weather / range cuts, layers, kilometre paces and profile, split trend, one workout cut up); e2e step `history charts, more cuts` (layers, every cut, kilometre view, one workout and its interim points, tag modes, date / km / weather filters; axe, en 390 px and he 320 px).
 - 0.37.0: `trends.test.js` (aggregation, periods, lines by kind and tag, groups, distance ranges and years); e2e step `history charts` (progress lines and legend, tap a column, metric / period / split, numbers table, the filters change the list and the chart, comparison bars, empty state; axe, en at 390 px and he at 320 px).
 - 0.35.0: `WatchMathTest.kt` (watch module, JVM: distance, rejects, pause, splits, interim points, the record, snapshot, thinning, energy), `WearMathTest.kt` (phone: paths, shape, ids), `wear-import.test.js` (import once, validated, duplicates, garbage, inbox cleared). The watch app, its GPS, the Data Layer hand-over and pairing need a real watch and phone (CI only compiles, tests and lints the Kotlin).

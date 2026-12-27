@@ -144,7 +144,13 @@ body[data-view="workout"] .livemap { max-block-size: 110px; }
 .empty .art { inline-size: min(100%, 280px); } .welcome > .art { inline-size: min(100%, 200px); margin-inline: auto; } .banner { inline-size: 100%; margin-block: 8px; }
 .cue { display: flex; align-items: center; gap: 10px; } .cue .badge { flex: none; inline-size: 40px; block-size: 40px; }
 /* folded blocks (filters) */
-.fold { margin-block: 8px; } .fold > summary { min-block-size: 44px; display: flex; align-items: center; cursor: pointer; color: var(--primary); font-weight: 600; }
+.fold { margin-block: 8px; } .fold > summary { min-block-size: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-inline: 14px; cursor: pointer; color: var(--primary); font-weight: 600; list-style: none; border: 1px solid var(--outline); border-radius: 12px; background: var(--surface); }
+.fold > summary::-webkit-details-marker { display: none; } .fold > summary:hover { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+/* the drop-down arrow that says "this opens": it turns up while the section is open */
+.fold > summary::after { content: ''; flex: none; inline-size: 9px; block-size: 9px; border-inline-end: 2.5px solid currentColor; border-block-end: 2.5px solid currentColor; transform: rotate(45deg); margin-block-end: 4px; transition: transform .2s, margin .2s; }
+.fold[open] > summary::after { transform: rotate(-135deg); margin-block-end: -4px; }
+@media (prefers-reduced-motion: reduce) { .fold > summary::after { transition: none; } }
+.fold[open] > summary { margin-block-end: 8px; }
 /* optional street-map background */
 .on-map { background: #e8eef0; }
 /* record celebration: the kit's podium layers, animated with transform and opacity only (motion.json); still when motion is reduced */
@@ -390,3 +396,7 @@ html[data-calm="1"] .pbar.indeterminate .pbtrack i, html[data-calm="1"] .pbar .p
 .chart .s6 { stroke: var(--text); fill: var(--text); } .chart .s7 { stroke: var(--muted); fill: var(--muted); } .lgsw .s6 { stroke: var(--text); } .lgsw .s7 { stroke: var(--muted); }
 .chart.multi .line.s6 { stroke-dasharray: 0.07 0.015 0.015 0.015 0.015 0.015; animation: none; stroke-dashoffset: 0; } .chart.multi .line.s7 { stroke-dasharray: 0.03 0.03; animation: none; stroke-dashoffset: 0; }
 .lgsw .line.s6 { stroke-dasharray: 8 2 2 2 2 2; } .lgsw .line.s7 { stroke-dasharray: 4 4; }
+
+/* several chart panels */
+.hcpanel { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--outline); border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.hcpanel + .hcpanel { margin-block-start: 4px; } .hcphead { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .hcadd { display: flex; justify-content: center; margin-block-start: 4px; }

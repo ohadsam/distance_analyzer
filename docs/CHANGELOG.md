@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.38.1
+- **Folded sections look like buttons**: every `details.fold` header (Filters and charts, numbers tables...) has a border, a background, a 44 px height and a drop-down arrow that turns up when open (CSS only; no marker of the browser; reduced motion respected).
+- **Several chart panels** in All workouts: "Add another chart" (up to 4); each panel has its own view (progress / comparison / kilometres / one workout) and settings, ids get `-2`, `-3`... for the extra panels, "Remove this chart" on every panel when there is more than one. Saved as `histCharts` (the old single `histChart` becomes the first panel). Removing a panel shifts the per-panel workout pick and puts focus on a live control; each controls group is named with its number. Tests: e2e `several chart panels` and a look check of the header.
+
 ## 0.38.0
 - **Layers**: the Progress chart can show up to three numbers at once (pace, distance, energy, count...); every layer has its own scale (the lines show the shape of the change) and the legend gives each layer's range; at most 8 lines in all (with more groups the ones with the most workouts stay, and a note says so).
 - **More cuts** for the lines (Progress) and the bars (Comparison): by **time of day** (morning, afternoon, evening, night), **day of the week**, **weather** and **distance range**, besides tag and walk / run.

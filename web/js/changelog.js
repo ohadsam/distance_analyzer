@@ -1,5 +1,8 @@
 // "What is new", in the app's two languages: user-facing bullets only, newest first. docs/CHANGELOG.md is the developer copy (a unit test keeps the two in step).
 export const CHANGES = [
+  { v: '0.38.1',
+    en: ['The folded sections (like "Filters and charts") now look like buttons with a drop-down arrow, so it is clear they open.', 'You can add up to four charts in All workouts and see them one under the other, each with its own view and settings.'],
+    he: ['הסעיפים המקופלים (כמו "מסננים וגרפים") נראים עכשיו ככפתור עם חץ נפתח, וברור שאפשר ללחוץ ולפתוח.', 'אפשר להוסיף עד ארבעה גרפים ב"כל האימונים" ולראות אותם זה מתחת לזה, לכל אחד תצוגה והגדרות משלו.'] },
   { v: '0.38.0',
     en: ['Charts with layers: show up to three numbers together, and cut the lines by tag, time of day, weekday, weather or distance range.', 'New views: the average pace of every kilometre, and one workout cut up into its kilometres and interim points. More filters: dates, distance range, weather, and any / all / none of the tags.'],
     he: ['גרפים בשכבות: עד שלושה נתונים יחד, וחיתוך הקווים לפי תגית, שעות היום, יום בשבוע, מזג אוויר או טווח מרחק.', 'תצוגות חדשות: הקצב הממוצע של כל קילומטר, ואימון אחד מחולק לקילומטרים ולנקודות ביניים. עוד מסננים: תאריכים, טווח מרחק, מזג אוויר ואחת / כל / אף אחת מהתגיות.'] },
